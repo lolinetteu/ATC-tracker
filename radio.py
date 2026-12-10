@@ -52,8 +52,9 @@ class Radio:
         self.configure(self.state)
 
     def describe(self, channel):
+        names = self.names.get(str(channel), [])
         return dict(channel=channel, hz=carrier_hz(channel),
-                    name=self.names.get(str(channel), ""))
+                    name=names[0] if len(names) == 1 else "", names=names)
 
     def status(self):
         return {**self.state, **self.describe(self.state["channel"])}

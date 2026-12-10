@@ -29,12 +29,30 @@ un accès depuis la machine qui lance le serveur, `python3 server.py` suffit.
 
 ## Noms de canaux
 
-Les noms proviennent d’un fichier JSON local indexé par désignateur de canal
-en millièmes de MHz. Le catalogue fourni est fictif. Préparer un fichier à
-partir des publications aéronautiques de la région souhaitée, puis démarrer
-avec `--catalogue chemin/vers/canaux.json`. Un canal sans entrée reste accessible.
-Les désignateurs 118,000 et 118,005, par exemple, ont la même porteuse et
-appartiennent à des grilles différentes. Ils ont chacun leur clé de catalogue.
+Par défaut, `canaux-france.json` fournit les noms associés à 250 canaux et
+483 entrées de stations ou services. Il couvre les aérodromes identifiés
+par le code pays `FR` dans les données communautaires
+[OurAirports](https://ourairports.com/data/), placées dans le domaine public
+et récupérées le 10 décembre 2026. La couverture est partielle et les
+entrées peuvent être anciennes. Pour une référence opérationnelle,
+consulter les [publications du SIA](https://www.sia.aviation-civile.gouv.fr/).
+
+Si plusieurs entrées partagent un canal, l’interface les affiche comme
+stations possibles. Le mode simulation mesure des signaux fictifs.
+
+Pour utiliser un autre catalogue, démarrer avec
+`--catalogue chemin/vers/canaux.json`. Le fichier associe un désignateur en
+millièmes de MHz (par exemple `"118005"`) à une liste de noms ou à un seul
+nom. Les désignateurs 118,000 et 118,005 ont la même porteuse et chacun sa
+propre clé. Le catalogue fictif reste disponible avec
+`--catalogue canaux-demo.json`.
+
+Pour mettre à jour le catalogue France, télécharger `airports.csv` et
+`airport-frequencies.csv` depuis OurAirports, puis lancer :
+
+```sh
+python3 scripts/import_catalogue.py airports.csv airport-frequencies.csv > canaux-france.json
+```
 
 ## Intégration matérielle à venir
 

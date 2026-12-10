@@ -33,7 +33,13 @@ function render() {
   dial.setAttribute("aria-valuetext", frequency(state.channel) + " MHz");
   byId("channel").textContent = frequency(state.channel);
   byId("entry").value = frequency(state.channel);
-  byId("station").textContent = state.name || "Canal sans nom dans le catalogue";
+  const station = byId("station");
+  station.replaceChildren();
+  if (state.names.length > 1) {
+    station.append(stationDetails(state.names));
+  } else {
+    station.textContent = state.name || "Canal sans nom dans le catalogue";
+  }
   byId("carrier").textContent = "Porteuse " + (state.hz / 1e6).toFixed(6).replace(".", ",") + " MHz";
   byId("spacing").value = state.mode;
   for (const key of ["volume", "squelch"]) {
@@ -78,6 +84,20 @@ function button(label, action, accessibleLabel) {
   if (accessibleLabel) element.setAttribute("aria-label", accessibleLabel);
   element.addEventListener("click", action);
   return element;
+}
+
+function stationDetails(names) {
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = names.length + " stations possibles";
+  const list = document.createElement("ul");
+  for (const name of names) {
+    const item = document.createElement("li");
+    item.textContent = name;
+    list.append(item);
+  }
+  details.append(summary, list);
+  return details;
 }
 
 function saveFavorites(updated) {
@@ -183,10 +203,11 @@ function bind() {
         summary.textContent = channels.length + " signal(aux) autour de " + center + " MHz (±" + radius + " kHz).";
         for (const signal of channels) {
           const item = document.createElement("li");
-          item.append(button(
-            frequency(signal.channel) + " MHz · " + (signal.name || "Sans nom") + " · " + signal.level + " %",
-            () => tune(signal.channel, mode)
-          ));
+          const name = signal.name || (signal.names.length ? "" : "Sans nom");
+          const label = [frequency(signal.channel) + " MHz", name, signal.level + " %"]
+            .filter(Boolean).join(" · ");
+          item.append(button(label, () => tune(signal.channel, mode)));
+          if (signal.names.length > 1) item.append(stationDetails(signal.names));
           results.append(item);
         }
       } catch (error) {

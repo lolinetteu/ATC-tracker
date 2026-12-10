@@ -75,16 +75,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3000)
-    parser.add_argument("--catalogue", type=Path, default=ROOT / "canaux-demo.json")
+    parser.add_argument("--catalogue", type=Path, default=ROOT / "canaux-france.json")
     args = parser.parse_args()
     valid_keys = {str(channel) for channel in ALL_CHANNELS}
     try:
         names = json.loads(args.catalogue.read_text(encoding="utf-8"))
-        if not isinstance(names, dict) or any(
-            key not in valid_keys or not isinstance(name, str)
-            for key, name in names.items()
-        ):
-            raise ValueError("Le catalogue doit associer des canaux valides à des noms.")
+        if not isinstance(names, dict):
+            raise ValueError("Le catalogue doit être un objet JSON.")
+        for key, entries in names.items():
+            if isinstance(entries, str):
+                entries = [entries] if entries.strip() else []
+            if key not in valid_keys or not isinstance(entries, list) or any(
+                not isinstance(name, str) or not name.strip() for name in entries
+            ):
+                raise ValueError("Entrée de catalogue invalide : {}".format(key))
+            names[key] = entries
     except (OSError, ValueError) as error:
         parser.error(str(error))
     with HTTPServer((args.host, args.port), Handler) as server:

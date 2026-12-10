@@ -1,0 +1,985 @@
+{
+  "118000": [
+    "Bastia-Poretta International airport (LFKB) · BASTIA TWR",
+    "La Rochelle Île de Ré Airport (LFBH) · LA ROCHELLE TWR",
+    "Le Puy-Loudes Airfield (LFHP) · LE PUY INFO",
+    "Saint-Cyr-l'École Airport (LFPZ) · A/A",
+    "Saint-Cyr-l'École Airport (LFPZ) · TWR"
+  ],
+  "118050": [
+    "Melun-Villaroche Airfield (LFPM) · SEINE APP"
+  ],
+  "118075": [
+    "Ajaccio Napoléon Bonaparte airport (LFKJ) · AJACCIO TWR"
+  ],
+  "118080": [
+    "Brive Souillac airport (LFSL) · LIMOGES APPROACH"
+  ],
+  "118100": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE TRAFFIC",
+    "Lyon Bron Airport (LFLY) · TWR",
+    "Toulouse-Blagnac Airport (LFBO) · TWR"
+  ],
+  "118125": [
+    "La Môle Airport (LFTZ) · AFIS INFO",
+    "Rodez–Aveyron Airport (LFCR) · RODEZ TWR",
+    "Évreux-Fauville (BA 105) Air Base (LFOE) · EVREUX APP"
+  ],
+  "118150": [
+    "Issoire-Le Broc Airfield (LFHA) · obligatoire",
+    "Vesoul-Frotey Airfield (LFQW) · Auto information"
+  ],
+  "118175": [
+    "Aérodrome de Pamiers - Les Pujols (LFDJ) · PAMIERS INFO"
+  ],
+  "118200": [
+    "Ancenis Airfield (LFFI) · INFO",
+    "Angoulême Brie-Champniers airport (LFBU) · ANGOULEME INFO",
+    "Metz-Nancy-Lorraine Airport (LFJL) · LORRAINE TWR",
+    "Montpellier-Méditerranée Airport (LFMT) · MONTPELLIER TWR South sector"
+  ],
+  "118205": [
+    "Annecy Meythet airport (LFLP) · ANNECY TWR",
+    "Annecy Meythet airport (LFLP) · INFO"
+  ],
+  "118250": [
+    "Villefranche-Tarare Airfield (LFHV) · CTAF"
+  ],
+  "118275": [
+    "Cuers-Pierrefeu Airfield (LFTF) · CUERS TWR"
+  ],
+  "118300": [
+    "Bordeaux–Mérignac Airport (LFBD) · TWR",
+    "Chambéry Aix les Bains airport (LFLB) · CHAMBERY TWR",
+    "Deauville Normandie airport (LFRG) · DEAUVILLE TWR",
+    "EuroAirport Basel–Mulhouse–Freiburg (LFSB) · TWR",
+    "Tours Val de Loire Airport (LFOT) · TOURS INFO",
+    "Tours Val de Loire Airport (LFOT) · TOURS TWR"
+  ],
+  "118325": [
+    "Aurillac airport (LFLW) · INFO",
+    "Dijon Longvic airport (LFSD) · DIJON INFO",
+    "Dijon Longvic airport (LFSD) · DIJON TWR"
+  ],
+  "118350": [
+    "Solenzara (BA 126) Air Base (LFKS) · TWR"
+  ],
+  "118375": [
+    "Beauvais-Tillé airport (LFOB) · BEAUVAIS ATIS",
+    "Marseille Provence Airport (LFML) · TWR"
+  ],
+  "118400": [
+    "Cazaux (BA 120) Air Base (LFBC) · TWR",
+    "Lannion Airport (LFRO) · TWR",
+    "Montluçon-Guéret Airport (LFBK) · INFO",
+    "Toulouse-Francazal (BA 101) Air Base (LFBF) · TWR"
+  ],
+  "118450": [
+    "Blois Le Breuil Airfield (LFOQ) · BLOIS INFO",
+    "Bourg-Ceyzériat Airfield (LFHS) · BOURG INFO",
+    "Le Touquet-Côte d'Opale Airport (LFAT) · TWR"
+  ],
+  "118500": [
+    "Castres Mazamet Airport (LFCK) · CASTRES INFO",
+    "Poitiers-Biard Airport (LFBI) · POITIERS TWR",
+    "Propriano Airport (LFKO) · AFIS"
+  ],
+  "118525": [
+    "Cambrai Niergnies Airfield (LFYG) · TWR"
+  ],
+  "118550": [
+    "Lille Airport (LFQQ) · LILLE TWR"
+  ],
+  "118575": [
+    "EuroAirport Basel–Mulhouse–Freiburg (LFSB) · APP",
+    "Rouen Vallée de Seine Airport (LFOP) · ROUEN APP"
+  ],
+  "118600": [
+    "Bordeaux–Mérignac Airport (LFBD) · AQUITAINE APP",
+    "Chalon Champforgeuil Airfield (LFLH) · CHALON INFO",
+    "Lognes Emerainville Airfield (LFPL) · TWR",
+    "Royan-Médis Airport (LFCY) · AQUITAINE APP"
+  ],
+  "118625": [
+    "Cannes Mandelieu Airport (LFMD) · CANNES TWR",
+    "Clermont-Ferrand Auvergne airport (LFLC) · CLERMONT TWR",
+    "Quimper-Cornouaille Airport (LFRQ) · QUIMPER TWR"
+  ],
+  "118650": [
+    "Nantes Atlantique Airport (LFRS) · TWR",
+    "Saint-Étienne-Bouthéon Airport (LFMH) · SAINT ETIENNE APP",
+    "Saint-Étienne-Bouthéon Airport (LFMH) · SAINT ETIENNE TWR"
+  ],
+  "118700": [
+    "Biarritz Pays Basque airport (LFBZ) · BIARRITZ TWR",
+    "Limoges Airport (LFBL) · LIMOGES TWR",
+    "Nice-Côte d'Azur Airport (LFMN) · NICE TWR",
+    "Paris-Orly Airport (LFPO) · TWR"
+  ],
+  "118725": [
+    "Figari Sud-Corse Airport (LFKF) · FIGARI INFO"
+  ],
+  "118750": [
+    "Aix Les Milles airport (LFMA) · TWR",
+    "Pene De Soulit Altisurface (FR-0299) · CTAF"
+  ],
+  "118775": [
+    "Amboise Dierre Airfield (LFEF) · AUTO INFO",
+    "Montpellier-Méditerranée Airport (LFMT) · MONTPELLIER TWR North sector",
+    "Périgueux-Bassillac Airport (LFBX) · PERIGUEUX INFO"
+  ],
+  "118800": [
+    "Pontoise-Cormeilles Aerodrome (LFPT) · PONTOISE APP",
+    "Royan-Médis Airport (LFCY) · ROYAN INFO",
+    "Toulouse-Francazal (BA 101) Air Base (LFBF) · APP"
+  ],
+  "118825": [
+    "Toulon-Hyères Airport (LFTH) · TOULON APP"
+  ],
+  "118850": [
+    "Aix Les Milles airport (LFMA) · PROVENCE",
+    "Marseille Provence Airport (LFML) · INFO"
+  ],
+  "118900": [
+    "Aérodrome de Castelnaudary-Villeneuve (LFMW) · A/A",
+    "Île d'Yeu Airport (LFEY) · INFO"
+  ],
+  "118925": [
+    "Paris-Le Bourget International Airport (LFPB) · TWR"
+  ],
+  "118950": [
+    "Albi Le Sequestre airport (LFCI) · ALBI INFO",
+    "Saint-Nazaire-Montoir Airport (LFRZ) · SAINT NAZAIRE TWR"
+  ],
+  "119000": [
+    "Charleville-Mézières Ardennes-Etienne Riché Airfield (LFQV) · INFO",
+    "Colmar Houssen airport (LFGA) · Colmar Tour",
+    "Le Castellet Airport (LFMQ) · AFIS",
+    "Mâcon-Charnay Airfield (LFLM) · MACON INFO"
+  ],
+  "119050": [
+    "Tarbes-Lourdes-Pyrénées Airport (LFBT) · TWR",
+    "Étampes-Mondésir Airfield (LFOX) · TWR"
+  ],
+  "119075": [
+    "Aérodrome d'Arcachon-La Teste-de-Buch (LFCH) · Arcachon Info",
+    "Merville-Calonne Airport (LFQT) · MERVILLE TWR",
+    "Romorantin Pruniers Airbase (LFYR) · A/A"
+  ],
+  "119100": [
+    "Niort - Marais Poitevin Airport (LFBN) · NIORT INFO"
+  ],
+  "119125": [
+    "Metz-Nancy-Lorraine Airport (LFJL) · LORRAINE APP"
+  ],
+  "119200": [
+    "Landivisiau Air Base (LFRJ) · LANDI TWR",
+    "Limoges Airport (LFBL) · LIMOGES APP"
+  ],
+  "119205": [
+    "Chartres-Métropole Airfield (LFOR) · Chartres"
+  ],
+  "119225": [
+    "Cahors Lalbenque airport (LFCC) · CAHORS INFO"
+  ],
+  "119230": [
+    "Bernay-Saint-Martin Airfield (LFPD) · CTAF"
+  ],
+  "119250": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE TWR",
+    "Strasbourg Airport (LFST) · STRASBOURG TOUR"
+  ],
+  "119275": [
+    "Bergerac Dordogne-Périgord airport (LFBE) · AQUITAINE APP",
+    "Périgueux-Bassillac Airport (LFBX) · AQUITAINE APP"
+  ],
+  "119300": [
+    "Grenoble Alpes Isère Airport (LFLS) · GRENOBLE APP",
+    "Grenoble Alpes Isère Airport (LFLS) · GRENOBLE TWR",
+    "Laval-Entrammes Airport (LFOV) · LAVAL INFO",
+    "Rochefort-Saint-Agnant (BA 721) Airport (LFDN) · ROCHEFORT INFO",
+    "Rochefort-Saint-Agnant (BA 721) Airport (LFDN) · ROCHEFORT TWR"
+  ],
+  "119325": [
+    "Lille Airport (LFQQ) · ATIS"
+  ],
+  "119350": [
+    "Cherbourg Manche airport (LFRC) · DEAUVILLE APP"
+  ],
+  "119375": [
+    "Clermont-Ferrand Auvergne airport (LFLC) · CLERMONT APP"
+  ],
+  "119400": [
+    "Chalons Vatry airport (LFOK) · INFO",
+    "Chalons Vatry airport (LFOK) · TWR",
+    "Saint-Brieuc-Armor Airport (LFRT) · INFO"
+  ],
+  "119425": [
+    "Vélizy-Villacoublay Air Base (LFPV) · VILLA APP/DEP"
+  ],
+  "119450": [
+    "Lyon Bron Airport (LFLY) · LYON APP"
+  ],
+  "119475": [
+    "Istres-Le Tubé Air Base (LFMI) · RHONE ACC"
+  ],
+  "119500": [
+    "Persan-Beaumont Airfield (LFPA) · PERSAN-BEAUMONT",
+    "Roanne-Renaison Airport (LFLO) · SAINT YAN Approche - (s) - au dessus de 2000 ASFC",
+    "Saint-Yan Airport (LFLN) · APP"
+  ],
+  "119575": [
+    "Quimper-Cornouaille Airport (LFRQ) · IROISE APP"
+  ],
+  "119580": [
+    "Strasbourg Airport (LFST) · STRASBOURG APPROCHE",
+    "Strasbourg Airport (LFST) · STRASBOURG INFORMATION"
+  ],
+  "119600": [
+    "Bourges airport (LFLD) · INFO",
+    "Mende-Brenoux Airfield (LFNB) · MENDE INFO",
+    "Nancy-Essey Airport (LFSN) · AFIS"
+  ],
+  "119625": [
+    "Cherbourg Manche airport (LFRC) · CHERBOURG TWR"
+  ],
+  "119650": [
+    "Albert Bray airport (LFAQ) · TWR"
+  ],
+  "119700": [
+    "Avord (BA 702) Air Base (LFOA) · APP",
+    "Cambrai Niergnies Airfield (LFYG) · Cambray Approach",
+    "Lorient South Brittany (Bretagne Sud) Airport (LFRH) · GND",
+    "Nîmes-Arles-Camargue Airport (LFTW) · APP",
+    "Évreux-Fauville (BA 105) Air Base (LFOE) · EVREUX TWR"
+  ],
+  "119800": [
+    "Bergerac Dordogne-Périgord airport (LFBE) · BERGERAC TWR",
+    "Reims-Prunay Airfield (LFQA) · REIMS APP"
+  ],
+  "119825": [
+    "Ajaccio Napoléon Bonaparte airport (LFKJ) · AFIS",
+    "Deauville Normandie airport (LFRG) · DEAUVILLE INFO"
+  ],
+  "119850": [
+    "Aubenas-South Ardèche Airport (LFHO) · réservé aux AFCT munis de radio",
+    "Creil Air Base (LFPC) · DE GAULLE APP"
+  ],
+  "119900": [
+    "Beauvais-Tillé airport (LFOB) · BEAUVAIS APP",
+    "La Roche-sur-Yon Les Ajoncs Airport (LFRI) · LA ROCHE INFO",
+    "Solenzara (BA 126) Air Base (LFKS) · APP"
+  ],
+  "119930": [
+    "Redon Bains-sur-Oust Airfield (LFER) · A/A"
+  ],
+  "120000": [
+    "Paris-Le Bourget International Airport (LFPB) · ATIS"
+  ],
+  "120025": [
+    "Carcassonne Salvaza Airport (LFMK) · ATIS"
+  ],
+  "120050": [
+    "Saint-Flour-Coltines Airfield (LFHQ) · ST FLOUR INFO",
+    "Sistéron-Vaumeilh Airfield (LFNS) · Sisteron starter"
+  ],
+  "120060": [
+    "Til Châtel Airfield (LFET) · A/A"
+  ],
+  "120075": [
+    "Cognac-Châteaubernard (BA 709) Air Base (LFBG) · COGNAC TWR"
+  ],
+  "120100": [
+    "Brest Bretagne airport (LFRB) · TWR",
+    "Valence-Chabeuil Airport (LFLU) · VALENCE TWR"
+  ],
+  "120125": [
+    "Lieutenant Étienne Mantoux Air Base (LFQE) · ETAIN APP"
+  ],
+  "120150": [
+    "Dinard Pleurtuit Saint-Malo airport (LFRD) · DINARD TWR",
+    "Meaux-Esbly Airfield (LFPE) · Meaux"
+  ],
+  "120175": [
+    "Béziers Vias airport (LFMU) · BEZIERS TWR"
+  ],
+  "120200": [
+    "Marseille Provence Airport (LFML) · APP/RADAR",
+    "Rouen Vallée de Seine Airport (LFOP) · ROUEN TWR",
+    "Épinal Mirecourt Airport (LFSG) · AFIS EPINAL INFO"
+  ],
+  "120225": [
+    "Ambérieu Air Base (BA 278) (LFXA) · LYON APP",
+    "Fontenay-Trésigny Aerodrome (LFPQ) · Fontenay Tresigny"
+  ],
+  "120275": [
+    "Calais Marck Airport (LFAC) · LILLE APP",
+    "Le Touquet-Côte d'Opale Airport (LFAT) · LILLE APP",
+    "Lille Airport (LFQQ) · LILLE APP",
+    "Merville-Calonne Airport (LFQT) · LILLE APP"
+  ],
+  "120300": [
+    "Figari Sud-Corse Airport (LFKF) · FIGARI TWR",
+    "Tarbes-Lourdes-Pyrénées Airport (LFBT) · APP"
+  ],
+  "120325": [
+    "Troyes-Barberey Airport (LFQB) · SEINE APP"
+  ],
+  "120350": [
+    "Caen Carpiquet airport (LFRK) · DEAUVILLE APP",
+    "Deauville Normandie airport (LFRG) · DEAUVILLE APP",
+    "Istres-Le Tubé Air Base (LFMI) · ISTRES APP",
+    "Le Havre-Octeville Airport (LFOH) · RENNES APP"
+  ],
+  "120375": [
+    "Château-Thierry-Belleau Airfield (LFFH) · Chateau Thierry",
+    "Montpellier-Méditerranée Airport (LFMT) · MONTPELLIER APP",
+    "Soissons-Courmelles Airfield (LFJS) · Soissons"
+  ],
+  "120400": [
+    "Le Plessis-Belleville Airfield (LFPP) · Le Plessis"
+  ],
+  "120405": [
+    "Cholet Le Pontreau airfield (LFOU) · CHOLET INFO"
+  ],
+  "120410": [
+    "Strasbourg Airport (LFST) · STRASBOURG APPROCHE",
+    "Strasbourg Airport (LFST) · STRASBOURG INFORMATION"
+  ],
+  "120450": [
+    "Lyon Saint-Exupéry Airport (LFLL) · TWR"
+  ],
+  "120500": [
+    "EuroAirport Basel–Mulhouse–Freiburg (LFSB) · PREFLIGHT",
+    "Rennes-Saint-Jacques Airport (LFRN) · RENNES TWR"
+  ],
+  "120575": [
+    "Bordeaux–Mérignac Airport (LFBD) · AQUITAINE INFO"
+  ],
+  "120600": [
+    "Aérodrome de Saumur - Saint-Florent (LFOD) · SAUMUR INFO",
+    "Lanvéoc-Poulmic Air Base (LFRL) · LANVEOC APP",
+    "Nevers-Fourchambault Airport (LFQG) · NEVERS INFO"
+  ],
+  "120605": [
+    "Aérodrome Morin - Védrines (LFDB) · A/A"
+  ],
+  "120630": [
+    "Haguenau Airfield (LFSH) · A/A"
+  ],
+  "120650": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE TWR"
+  ],
+  "120700": [
+    "Orange-Caritat (BA 115) Air Base (LFMO) · ORANGE TWR"
+  ],
+  "120730": [
+    "Rouen Vallée de Seine Airport (LFOP) · ATIS"
+  ],
+  "120750": [
+    "Perpignan-Rivesaltes (Llabanère) Airport (LFMP) · PERPIGNAN APP",
+    "Toussus-le-Noble Airport (LFPN) · TWR"
+  ],
+  "120775": [
+    "Poitiers-Biard Airport (LFBI) · POITERS INFO"
+  ],
+  "120800": [
+    "Calvi Sainte Catherine Airport (LFKC) · CALVI TWR",
+    "Millau-Larzac Airfield (LFCM) · MILLAU INFO"
+  ],
+  "120825": [
+    "Avignon Caumont airport (LFMV) · AVIGNON ATIS"
+  ],
+  "120875": [
+    "Avignon Caumont airport (LFMV) · AVIGNON APP"
+  ],
+  "120900": [
+    "Roanne-Renaison Airport (LFLO) · ROANNE"
+  ],
+  "121000": [
+    "Carcassonne Salvaza Airport (LFMK) · CARCASSONNE TWR",
+    "Grenoble Le Versoud Airfield (LFLG) · TWR",
+    "Maubeuge-Élesmes Airfield (LFQJ) · A/A",
+    "Toulon-Hyères Airport (LFTH) · HYERES TWR",
+    "Tours Val de Loire Airport (LFOT) · TOURS APP"
+  ],
+  "121050": [
+    "Ajaccio Napoléon Bonaparte airport (LFKJ) · AJACCIO APP",
+    "Paris-Orly Airport (LFPO) · PREFLIGHT"
+  ],
+  "121100": [
+    "Agen La Garenne airport (LFBA) · BLAGNAC APP",
+    "Melun-Villaroche Airfield (LFPM) · MELUN TWR",
+    "Toulouse-Blagnac Airport (LFBO) · APP"
+  ],
+  "121125": [
+    "Brive Souillac airport (LFSL) · AFIS",
+    "Brive Souillac airport (LFSL) · BRIVE TOWER/INFO",
+    "Brive Souillac airport (LFSL) · TWR"
+  ],
+  "121150": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE APP",
+    "Paris-Le Bourget International Airport (LFPB) · DE GAULLE APP"
+  ],
+  "121175": [
+    "Agen La Garenne airport (LFBA) · TOULOUSE APP",
+    "Auch Gers Airfield (LFDH) · PYRENEES APP",
+    "Pau Pyrénées Airport (LFBP) · PYRENEES APP",
+    "Tarbes-Lourdes-Pyrénées Airport (LFBT) · PYRENEES APP"
+  ],
+  "121200": [
+    "Bordeaux–Mérignac Airport (LFBD) · APP",
+    "Lézignan-Corbières Airfield (LFMZ) · INFO",
+    "Pontoise-Cormeilles Aerodrome (LFPT) · PONTOISE TWR"
+  ],
+  "121250": [
+    "EuroAirport Basel–Mulhouse–Freiburg (LFSB) · INFO",
+    "Montbéliard-Courcelles Airfield (LFSM) · BALE APP",
+    "Toulouse-Blagnac Airport (LFBO) · TOULOUSE INFO",
+    "Toulouse-Francazal (BA 101) Air Base (LFBF) · TOULOUSE INFO"
+  ],
+  "121300": [
+    "Agen La Garenne airport (LFBA) · AGEN TWR"
+  ],
+  "121400": [
+    "Beauvais-Tillé airport (LFOB) · BEAUVAIS TWR",
+    "La Baule-Escoublac Airport (LFRE) · LA BAULE INFO",
+    "Vichy-Charmeil Airport (LFLV) · VICHY INFO"
+  ],
+  "121600": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE GND",
+    "EuroAirport Basel–Mulhouse–Freiburg (LFSB) · GND"
+  ],
+  "121650": [
+    "Grenoble Le Versoud Airfield (LFLG) · GND",
+    "Lyon Saint-Exupéry Airport (LFLL) · PREFLIGHT"
+  ],
+  "121655": [
+    "Nantes Atlantique Airport (LFRS) · GND"
+  ],
+  "121675": [
+    "Merville-Calonne Airport (LFQT) · MERVILLE GND"
+  ],
+  "121700": [
+    "Ajaccio Napoléon Bonaparte airport (LFKJ) · AJACCIO GND",
+    "Calvi Sainte Catherine Airport (LFKC) · CALVI GND",
+    "Lyon Bron Airport (LFLY) · GND",
+    "Metz-Nancy-Lorraine Airport (LFJL) · LORRAINE GND",
+    "Paris-Orly Airport (LFPO) · GND",
+    "Toulouse-Blagnac Airport (LFBO) · CLNC DEL"
+  ],
+  "121725": [
+    "Marseille Provence Airport (LFML) · PERFLIGHT",
+    "Rennes-Saint-Jacques Airport (LFRN) · RENNES GND"
+  ],
+  "121730": [
+    "Annecy Meythet airport (LFLP) · ANNECY SOL"
+  ],
+  "121750": [
+    "Aérodrome de Muret - Lherm (LFBR) · MURET GND",
+    "Pau Pyrénées Airport (LFBP) · GND"
+  ],
+  "121775": [
+    "Nice-Côte d'Azur Airport (LFMN) · NICE GND",
+    "Poitiers-Biard Airport (LFBI) · ATIS"
+  ],
+  "121790": [
+    "Caen Carpiquet airport (LFRK) · CAEN GROUND"
+  ],
+  "121800": [
+    "Cannes Mandelieu Airport (LFMD) · CANNES GND",
+    "Figari Sud-Corse Airport (LFKF) · FIGARI GND",
+    "Nîmes-Arles-Camargue Airport (LFTW) · GND",
+    "Saint-Yan Airport (LFLN) · GND",
+    "Tarbes-Lourdes-Pyrénées Airport (LFBT) · GND",
+    "Toulon-Hyères Airport (LFTH) · HYERES GND"
+  ],
+  "121805": [
+    "Strasbourg Airport (LFST) · STRASBOURG SOL"
+  ],
+  "121825": [
+    "Bastia-Poretta International airport (LFKB) · GND",
+    "Lyon Saint-Exupéry Airport (LFLL) · GND"
+  ],
+  "121850": [
+    "Istres-Le Tubé Air Base (LFMI) · ISTRES GND",
+    "Le Luc-Le Cannet Airfield (LFMC) · GND",
+    "Lille Airport (LFQQ) · LILLE GND",
+    "Étampes-Mondésir Airfield (LFOX) · GND"
+  ],
+  "121875": [
+    "Vélizy-Villacoublay Air Base (LFPV) · VILLA GND"
+  ],
+  "121880": [
+    "Colmar Houssen airport (LFGA) · Colmar Sol"
+  ],
+  "121900": [
+    "Bordeaux–Mérignac Airport (LFBD) · GND",
+    "Lanvéoc-Poulmic Air Base (LFRL) · LANVEOC GND",
+    "Marseille Provence Airport (LFML) · GND",
+    "Paris-Le Bourget International Airport (LFPB) · GND",
+    "Perpignan-Rivesaltes (Llabanère) Airport (LFMP) · PERPIGNAN TWR",
+    "Toulouse-Blagnac Airport (LFBO) · GND"
+  ],
+  "121925": [
+    "Grenoble Alpes Isère Airport (LFLS) · GRENOBLE GND"
+  ],
+  "121950": [
+    "Biarritz Pays Basque airport (LFBZ) · BIARRITZ GND",
+    "Clermont-Ferrand Auvergne airport (LFLC) · CLERMONT GND",
+    "Montpellier-Méditerranée Airport (LFMT) · MONTPELLIER GND",
+    "Paris-Le Bourget International Airport (LFPB) · PREFLIGHT",
+    "Saint-Cyr-l'École Airport (LFPZ) · GND"
+  ],
+  "122100": [
+    "Ambérieu Air Base (BA 278) (LFXA) · TWR",
+    "Avord (BA 702) Air Base (LFOA) · TWR",
+    "Aérodrome d'Alès Cévennes (LFMS) · GARONS APP",
+    "Creil Air Base (LFPC) · GND",
+    "Dijon Longvic airport (LFSD) · DIJON GND",
+    "Istres-Le Tubé Air Base (LFMI) · ISTRES TWR",
+    "Luxeuil-Saint-Sauveur (BA 116) Air Base (LFSX) · LUXEUIL TWR",
+    "Nancy-Ochey (BA 133) Air Base (LFSO) · TWR",
+    "Orléans-Bricy (BA 123) Air Base (LFOJ) · GND",
+    "Orléans-Bricy (BA 123) Air Base (LFOJ) · TWR",
+    "Saint-Dizier – Robinson Air Base (LFSI) · GND",
+    "Salon-de-Provence (BA 701) Air Base (LFMY) · TWR",
+    "Toulouse-Francazal (BA 101) Air Base (LFBF) · GND",
+    "Tours Val de Loire Airport (LFOT) · TOURS GND",
+    "Vélizy-Villacoublay Air Base (LFPV) · VILLA TWR",
+    "Évreux-Fauville (BA 105) Air Base (LFOE) · EVREUX GND"
+  ],
+  "122125": [
+    "Lognes Emerainville Airfield (LFPL) · GND"
+  ],
+  "122130": [
+    "Toussus-le-Noble Airport (LFPN) · GND"
+  ],
+  "122200": [
+    "Besançon La Vèze Airfield (LFQM) · INFO",
+    "Le Luc-Le Cannet Airfield (LFMC) · LE LUC APP"
+  ],
+  "122225": [
+    "Clermont-Ferrand Auvergne airport (LFLC) · CLERMONT APP",
+    "Clermont-Ferrand Auvergne airport (LFLC) · CLERMONT INFO"
+  ],
+  "122300": [
+    "Compiègne Margny Airfield (LFAD) · Compiegne",
+    "Saint-Yan Airport (LFLN) · TWR"
+  ],
+  "122400": [
+    "Brest Bretagne airport (LFRB) · LANDI APP",
+    "Landivisiau Air Base (LFRJ) · LANDI APP",
+    "Morlaix-Ploujean Airport (LFRU) · LANDI APP",
+    "Orléans–Saint-Denis-de-l'Hôtel Airport (LFOZ) · INFO"
+  ],
+  "122450": [
+    "Aérodrome de Saint-Martin-de-Londres (LFNL) · CTAF"
+  ],
+  "122500": [
+    "Aérodrome de Saint-Martin-de-Londres (LFNL) · CTAF"
+  ],
+  "122550": [
+    "Cognac-Châteaubernard (BA 709) Air Base (LFBG) · COGNAC APP",
+    "Niort - Marais Poitevin Airport (LFBN) · COGNAC APP"
+  ],
+  "122600": [
+    "Avignon Caumont airport (LFMV) · AVIGNON TWR",
+    "Valenciennes-Denain Airfield (LFAV) · VALENCIENNES INFO",
+    "Vannes-Meucon Airport (LFRV) · VANNES TWR"
+  ],
+  "122700": [
+    "Châteaudun Airfield (LFOC) · BRICY APP",
+    "Lorient South Brittany (Bretagne Sud) Airport (LFRH) · LORIENT TWR",
+    "Orléans-Bricy (BA 123) Air Base (LFOJ) · APP",
+    "Toulouse-Lasbordes Airfield (LFCL) · TWR"
+  ],
+  "122925": [
+    "Cambrai Niergnies Airfield (LFYG) · A/A"
+  ],
+  "123000": [
+    "Auch Gers Airfield (LFDH) · AUCH INFO",
+    "Le Luc-Le Cannet Airfield (LFMC) · LE LUC TWR",
+    "Lorient South Brittany (Bretagne Sud) Airport (LFRH) · LORIENT APP"
+  ],
+  "123065": [
+    "Les Eyssagnes Ultralight Airfield (FR-1014) · Les Eyssagnes Radio"
+  ],
+  "123080": [
+    "Caen Carpiquet airport (LFRK) · CAEN"
+  ],
+  "123125": [
+    "Le Touquet-Côte d'Opale Airport (LFAT) · ATIS",
+    "Toulouse-Blagnac Airport (LFBO) · ATIS"
+  ],
+  "123200": [
+    "Aérodrome de Muret - Lherm (LFBR) · MURET TWR",
+    "Lanvéoc-Poulmic Air Base (LFRL) · LANVEOC TWR",
+    "Nîmes-Arles-Camargue Airport (LFTW) · TWR"
+  ],
+  "123300": [
+    "Châteaudun Airfield (LFOC) · GCA",
+    "Creil Air Base (LFPC) · TWR"
+  ],
+  "123350": [
+    "Aérodrome de Thouars (LFCT) · A/A",
+    "Lapalisse - Périgny Airfield (LFHX) · A/A"
+  ],
+  "123400": [
+    "Roanne-Renaison Airport (LFLO) · SAINT YAN Approche"
+  ],
+  "123500": [
+    "Abbeville-Buigny Baie de Somme Airfield (LFOI) · Abbeville",
+    "Ambert - Le Poyet Airfield (LFHT) · A/A",
+    "Aérodrome de Feurs - Chambéon (LFLZ) · A/A",
+    "Aérodrome de Figeac - Livernon (LFCF) · A/A",
+    "Aérodrome de Montendre-Marcillac (LFDC) · Auto info",
+    "Aérodrome de Villefranche de Rouergue (LFCV) · TWR",
+    "Beaune-Challanges Airfield (LFGF) · Beaune",
+    "Beauvoir Fromentine Airfield (LFFO) · AutoInfo",
+    "Beauvoir Fromentine Airfield (LFFO) · Beauvoir-Fromentine",
+    "Bellegarde-Vouvray Airfield (LFHN) · Auto information",
+    "Berck-sur-Mer Airfield (LFAM) · A/A",
+    "Bournizeaux Airfield (FR-0158) · A/A",
+    "Brioude Beaumont Airfield (LFHR) · A/A",
+    "Châtillon-sur-Seine Airfield (LFQH) · A/A",
+    "Fumel Montayral Airfield (LFDX) · Fumel radio",
+    "Langres-Rolampont Airfield (LFSU) · A/A",
+    "Montélimar-Ancône Airfield (LFLQ) · A/A",
+    "Paray-le-Monial Airfield (LFGN) · Auto-Info",
+    "Saint-Omer Wizernes Airfield (LFQN) · Info",
+    "Sézanne-Saint-Remy Airfield (LFFZ) · A/A",
+    "Treigny Ultralight Airfield (FR-0492) · Radio",
+    "Zoufftgen Airfield (FR-0502) · Zoufftgen"
+  ],
+  "123700": [
+    "Chambéry Aix les Bains airport (LFLB) · CHAMBERY APP"
+  ],
+  "123705": [
+    "Annecy Meythet airport (LFLP) · CHAMBERY APP"
+  ],
+  "123725": [
+    "Troyes-Barberey Airport (LFQB) · TROYES INFO"
+  ],
+  "123825": [
+    "Bastia-Poretta International airport (LFKB) · BASTIA RADAR APP"
+  ],
+  "123850": [
+    "Albi Le Sequestre airport (LFCI) · TOULOUSE APP",
+    "Carcassonne Salvaza Airport (LFMK) · TOULOUSE APP",
+    "Castres Mazamet Airport (LFCK) · TOULOUSE APP"
+  ],
+  "123875": [
+    "Paris-Orly Airport (LFPO) · APP"
+  ],
+  "124050": [
+    "Limoges Airport (LFBL) · LIMOGES INFO"
+  ],
+  "124125": [
+    "Montpellier-Méditerranée Airport (LFMT) · MONTPELLIER ATIS",
+    "Pontoise-Cormeilles Aerodrome (LFPT) · ATIS"
+  ],
+  "124150": [
+    "Pau Pyrénées Airport (LFBP) · TWR"
+  ],
+  "124175": [
+    "Nice-Côte d'Azur Airport (LFMN) · NICE APP"
+  ],
+  "124200": [
+    "La Rochelle Île de Ré Airport (LFBH) · LA ROCHELLE APP"
+  ],
+  "124250": [
+    "Cholet Le Pontreau airfield (LFOU) · NANTES APP",
+    "Nantes Atlantique Airport (LFRS) · APP"
+  ],
+  "124350": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE DEP",
+    "Paris-Le Bourget International Airport (LFPB) · DE GAULLE DEP"
+  ],
+  "124430": [
+    "Nantes Atlantique Airport (LFRS) · APP"
+  ],
+  "124575": [
+    "Chambéry Aix les Bains airport (LFLB) · CHAMBERY ATIS",
+    "Dinard Pleurtuit Saint-Malo airport (LFRD) · DINARD ATIS"
+  ],
+  "124580": [
+    "Aérodrome de Muret - Lherm (LFBR) · ATIS"
+  ],
+  "124705": [
+    "Angers Marcé airport (LFJR) · ANGERS INFO"
+  ],
+  "124725": [
+    "Bastia-Poretta International airport (LFKB) · BASTIA INFO"
+  ],
+  "124900": [
+    "Rennes-Saint-Jacques Airport (LFRN) · RENNES APP"
+  ],
+  "125025": [
+    "Lognes Emerainville Airfield (LFPL) · ATIS"
+  ],
+  "125175": [
+    "Aérodrome Morin - Védrines (LFDB) · TOULOUSE APP",
+    "Aérodrome de Muret - Lherm (LFBR) · TOULOUSE APP",
+    "Aérodrome de Pamiers - Les Pujols (LFDJ) · TOULOUSE APP",
+    "Toulouse-Blagnac Airport (LFBO) · TOULOUSE APP",
+    "Toulouse-Francazal (BA 101) Air Base (LFBF) · TOULOUSE APP",
+    "Toulouse-Lasbordes Airfield (LFCL) · TOULOUSE APP"
+  ],
+  "125200": [
+    "Moulins-Montbeugny Airfield (LFHY) · MOULINS INFO"
+  ],
+  "125225": [
+    "Grenoble Le Versoud Airfield (LFLG) · ATIS"
+  ],
+  "125250": [
+    "Mulhouse-Habsheim Airfield (LFGB) · TWR"
+  ],
+  "125300": [
+    "Le Touquet-Côte d'Opale Airport (LFAT) · GND"
+  ],
+  "125335": [
+    "Crots Ultralight Airfield (FR-1003) · Crots Radio",
+    "Hommes Volants Ultralight Airfield (FR-0573) · Auto Info ULM"
+  ],
+  "125350": [
+    "Marseille Provence Airport (LFML) · ATIS"
+  ],
+  "125375": [
+    "Cassagnes-Bégonhès Airfield (LFIG) · RODEZ APP",
+    "Rodez–Aveyron Airport (LFCR) · RODEZ APP"
+  ],
+  "125600": [
+    "Biarritz Pays Basque airport (LFBZ) · BIARRITZ APP"
+  ],
+  "125625": [
+    "Châteaudun Airfield (LFOC) · TWR"
+  ],
+  "125875": [
+    "Annemasse Airfield (LFLI) · A/A",
+    "Châteauroux Déols airport (LFLX) · CHATEAUROUX INFO",
+    "Châteauroux Déols airport (LFLX) · CHATEAUROUX TWR"
+  ],
+  "125900": [
+    "Le Mans-Arnage Airport (LFRM) · LE MANS TWR"
+  ],
+  "125925": [
+    "Bastia-Poretta International airport (LFKB) · BASTIA ATIS"
+  ],
+  "125950": [
+    "Tarbes-Lourdes-Pyrénées Airport (LFBT) · ATIS"
+  ],
+  "126135": [
+    "Colmar Houssen airport (LFGA) · ATIS"
+  ],
+  "126175": [
+    "Le Havre-Octeville Airport (LFOH) · ATIS",
+    "Lyon Saint-Exupéry Airport (LFLL) · ATIS"
+  ],
+  "126350": [
+    "Annemasse Airfield (LFLI) · GENEVA"
+  ],
+  "126475": [
+    "Valenciennes-Denain Airfield (LFAV) · LILLE APP"
+  ],
+  "126625": [
+    "Auch Gers Airfield (LFDH) · Pyrénées Information"
+  ],
+  "126650": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE PREFLIGHT"
+  ],
+  "126725": [
+    "Meaux-Esbly Airfield (LFPE) · Meaux ATIS"
+  ],
+  "126875": [
+    "La Rochelle Île de Ré Airport (LFBH) · LA ROCHELLE ATIS"
+  ],
+  "126925": [
+    "Ajaccio Napoléon Bonaparte airport (LFKJ) · AJACCIO ATIS"
+  ],
+  "126930": [
+    "Nantes Atlantique Airport (LFRS) · ATIS",
+    "Strasbourg Airport (LFST) · STRASBOURG ATIS"
+  ],
+  "127125": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE ATIS"
+  ],
+  "127250": [
+    "Nancy-Essey Airport (LFSN) · LORRAINE APP",
+    "Nancy-Ochey (BA 133) Air Base (LFSO) · APP",
+    "Épinal Mirecourt Airport (LFSG) · LORRAINE APP"
+  ],
+  "127475": [
+    "Cannes Mandelieu Airport (LFMD) · CANNES ATIS",
+    "Toussus-le-Noble Airport (LFPN) · ATIS"
+  ],
+  "127525": [
+    "Béziers Vias airport (LFMU) · BEZIERS ATIS"
+  ],
+  "127750": [
+    "Paris-Orly Airport (LFPO) · DEP"
+  ],
+  "127875": [
+    "EuroAirport Basel–Mulhouse–Freiburg (LFSB) · ATIS",
+    "Perpignan-Rivesaltes (Llabanère) Airport (LFMP) · ATIS"
+  ],
+  "127900": [
+    "Merville-Calonne Airport (LFQT) · ATIS"
+  ],
+  "128075": [
+    "Limoges Airport (LFBL) · ATIS"
+  ],
+  "128100": [
+    "Toulouse-Lasbordes Airfield (LFCL) · ATIS"
+  ],
+  "128125": [
+    "Lyon Bron Airport (LFLY) · ATIS"
+  ],
+  "128175": [
+    "Melun-Villaroche Airfield (LFPM) · ATIS"
+  ],
+  "128225": [
+    "Biarritz Pays Basque airport (LFBZ) · ATIS"
+  ],
+  "128475": [
+    "Pau Pyrénées Airport (LFBP) · ATIS"
+  ],
+  "128650": [
+    "Le Luc-Le Cannet Airfield (LFMC) · ATIS"
+  ],
+  "128750": [
+    "Phalsbourg-Bourscheid Air Base (LFQP) · PHALSBOURG APP"
+  ],
+  "128925": [
+    "Calais Marck Airport (LFAC) · TWR",
+    "Lessay Airfield (LFOM) · CTAF"
+  ],
+  "129125": [
+    "Lorient South Brittany (Bretagne Sud) Airport (LFRH) · ATIS"
+  ],
+  "129350": [
+    "Brest Bretagne airport (LFRB) · ATIS",
+    "Nîmes-Arles-Camargue Airport (LFTW) · ATIS"
+  ],
+  "129600": [
+    "Agen La Garenne airport (LFBA) · ATIS",
+    "Nice-Côte d'Azur Airport (LFMN) · NICE ATIS"
+  ],
+  "129650": [
+    "Toulon-Hyères Airport (LFTH) · HYERES ATIS"
+  ],
+  "129800": [
+    "Auxerre Branches airport (LFLA) · AUXERRE INFO",
+    "Phalsbourg-Bourscheid Air Base (LFQP) · PHALSBOURG TWR"
+  ],
+  "129900": [
+    "Étampes-Mondésir Airfield (LFOX) · ATIS"
+  ],
+  "129925": [
+    "Luxeuil-Saint-Sauveur (BA 116) Air Base (LFSX) · LUXEUIL APP"
+  ],
+  "130000": [
+    "Pene De Soulit Altisurface (FR-0299) · Info trafic montagne"
+  ],
+  "130200": [
+    "Aérodrome d'Alès Cévennes (LFMS) · ALES INFO"
+  ],
+  "130275": [
+    "Ancenis Airfield (LFFI) · NANTES APP",
+    "La Roche-sur-Yon Les Ajoncs Airport (LFRI) · NANTES APP",
+    "Nantes Atlantique Airport (LFRS) · INFO",
+    "Saint-Nazaire-Montoir Airport (LFRZ) · NANTES APP"
+  ],
+  "130775": [
+    "Dole Tavaux Airport (LFGJ) · AFIS",
+    "Dole Tavaux Airport (LFGJ) · DOLE TWR"
+  ],
+  "130850": [
+    "Béziers Vias airport (LFMU) · MONTPELLIER APP"
+  ],
+  "130900": [
+    "Châteauroux Déols airport (LFLX) · POITERS APP",
+    "Poitiers-Biard Airport (LFBI) · POITIERS APP"
+  ],
+  "131025": [
+    "Saint-Cyr-l'École Airport (LFPZ) · ATIS/V"
+  ],
+  "131150": [
+    "Bordeaux–Mérignac Airport (LFBD) · ATIS"
+  ],
+  "131175": [
+    "Calvi Sainte Catherine Airport (LFKC) · CALVI ATIS"
+  ],
+  "131350": [
+    "Paris-Orly Airport (LFPO) · ATIS"
+  ],
+  "131400": [
+    "Caen Carpiquet airport (LFRK) · CAEN OPERATION"
+  ],
+  "132025": [
+    "Montbéliard-Courcelles Airfield (LFSM) · MONTBELIARD INFO"
+  ],
+  "132475": [
+    "Saint-Yan Airport (LFLN) · ATIS"
+  ],
+  "132800": [
+    "Saint-Étienne-Bouthéon Airport (LFMH) · SAINT ETIENNE ATIS"
+  ],
+  "133100": [
+    "Strasbourg Airport (LFST) · STRASBOURG APPROCHE"
+  ],
+  "133850": [
+    "Grenoble Alpes Isère Airport (LFLS) · GRENOBLE ATIS"
+  ],
+  "134000": [
+    "Rennes-Saint-Jacques Airport (LFRN) · RENNES APP"
+  ],
+  "134530": [
+    "Caen Carpiquet airport (LFRK) · CAEN TWR"
+  ],
+  "134825": [
+    "Lille Airport (LFQQ) · LILLE INFO"
+  ],
+  "134925": [
+    "Reims-Prunay Airfield (LFQA) · AFIS"
+  ],
+  "135150": [
+    "Salon-de-Provence (BA 701) Air Base (LFMY) · APP"
+  ],
+  "135200": [
+    "Mâcon-Charnay Airfield (LFLM) · LYON APP"
+  ],
+  "135205": [
+    "Le Havre-Octeville Airport (LFOH) · LE HAVRE TWR"
+  ],
+  "135450": [
+    "Calais Marck Airport (LFAC) · ATIS"
+  ],
+  "135700": [
+    "Pontarlier Airfield (LFSP) · TWR"
+  ],
+  "135825": [
+    "Brest Bretagne airport (LFRB) · IROISE APP",
+    "Morlaix-Ploujean Airport (LFRU) · IROISE APP"
+  ],
+  "136075": [
+    "Lyon Saint-Exupéry Airport (LFLL) · Lyon approach"
+  ],
+  "136150": [
+    "Deauville Normandie airport (LFRG) · ATIS"
+  ],
+  "136225": [
+    "Aix Les Milles airport (LFMA) · ATIS"
+  ],
+  "136275": [
+    "Charles de Gaulle International Airport (LFPG) · DE GAULLE APP",
+    "Paris-Le Bourget International Airport (LFPB) · DE GAULLE APP"
+  ],
+  "136400": [
+    "Clermont-Ferrand Auvergne airport (LFLC) · CLERMONT ATIS",
+    "Rennes-Saint-Jacques Airport (LFRN) · RENNES ATIS"
+  ],
+  "136575": [
+    "Metz-Nancy-Lorraine Airport (LFJL) · LORRAINE ATIS"
+  ]
+}

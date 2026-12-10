@@ -42,3 +42,9 @@ li button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
 #scan-summary, #favorites-empty { margin-top: 10px; }
 #error { position: sticky; bottom: 10px; padding: 10px; background: #402528; color: #ffd1ce; border-radius: 6px; }
 @media (max-width: 620px) { .columns { grid-template-columns: 1fr; gap: 0; } main { margin-top: 22px; } }
+
+#results > li { display: block; }
+#results > li > button { width: 100%; }
+#results details { padding: 5px 9px; }
+details li { display: list-item; margin-left: 1.25em; list-style: disc; }
+summary { cursor: pointer; }
