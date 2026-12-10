@@ -42,6 +42,10 @@ function render() {
   }
   byId("carrier").textContent = "Porteuse " + (state.hz / 1e6).toFixed(6).replace(".", ",") + " MHz";
   byId("spacing").value = state.mode;
+  byId("squelch-led").classList.toggle("lit", state.squelch_open);
+  byId("squelch-text").textContent = state.squelch_open ? "Squelch ouvert" : "Squelch fermé";
+  byId("monitor").setAttribute("aria-pressed", String(state.monitor));
+  byId("monitor-state").textContent = state.monitor ? "ON" : "OFF";
   for (const key of ["volume", "squelch"]) {
     byId(key).value = state[key];
     byId(key + "-value").textContent = state[key] + " %";
@@ -163,6 +167,7 @@ function bind() {
       update(() => ({ [key]: value }));
     });
   }
+  byId("monitor").onclick = () => update(() => ({ monitor: !state.monitor }));
   byId("direct").onsubmit = (event) => {
     event.preventDefault();
     const text = byId("entry").value.trim();

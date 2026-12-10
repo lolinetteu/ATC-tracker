@@ -2,11 +2,11 @@
 
 from bisect import bisect_left, bisect_right
 
-MODES = (25, 8)
+SPACING_HZ = {25: 25000, 8: 8333}
 CHANNELS = {
     mode: tuple(base + offset for base in range(118000, 137000, 25)
                 for offset in ((0,) if mode == 25 else (5, 10, 15)))
-    for mode in MODES
+    for mode in SPACING_HZ
 }
 ALL_CHANNELS = frozenset(CHANNELS[25] + CHANNELS[8])
 
@@ -48,7 +48,7 @@ class Radio:
     def __init__(self, receiver, names):
         self.receiver = receiver
         self.names = names
-        self.state = dict(channel=118000, mode=25, volume=60, squelch=35)
+        self.state = dict(channel=CHANNELS[8][0], mode=8, volume=60, squelch=35, monitor=False)
         self.configure(self.state)
 
     def describe(self, channel):
@@ -57,17 +57,27 @@ class Radio:
                     name=names[0] if len(names) == 1 else "", names=names)
 
     def status(self):
-        return {**self.state, **self.describe(self.state["channel"])}
+        channel = self.describe(self.state["channel"])
+        level = self.receiver.measure(channel["hz"], SPACING_HZ[self.state["mode"]])
+        squelch_open = self.passes_squelch(level)
+        return {**self.state, **channel, "squelch_open": squelch_open,
+                "listening": squelch_open or self.state["monitor"]}
+
+    def passes_squelch(self, level):
+        return level > 0 and level >= self.state["squelch"]
 
     def configure(self, changes):
         if not isinstance(changes, dict) or changes.keys() - self.state.keys():
             raise ValueError("Réglages inconnus.")
-        for value in changes.values():
-            if type(value) is not int:
+        for key, value in changes.items():
+            if key == "monitor":
+                if type(value) is not bool:
+                    raise ValueError("L’écoute forcée doit être activée ou désactivée.")
+            elif type(value) is not int:
                 raise ValueError("Les réglages doivent être des entiers.")
         updated = dict(self.state, **changes)
         mode = updated["mode"]
-        if mode not in MODES:
+        if mode not in SPACING_HZ:
             raise ValueError("Espacement inconnu.")
         if "mode" in changes and "channel" not in changes:
             updated["channel"] = nearest(updated["channel"], mode)
@@ -76,11 +86,11 @@ class Radio:
         if any(not 0 <= updated[key] <= 100 for key in ("volume", "squelch")):
             raise ValueError("Volume et squelch doivent être compris entre 0 et 100.")
         if changes.keys() & {"channel", "mode"}:
-            self.receiver.tune(carrier_hz(updated["channel"]), 25000 if mode == 25 else 8333)
+            self.receiver.tune(carrier_hz(updated["channel"]), SPACING_HZ[mode])
         if "volume" in changes:
             self.receiver.set_volume(updated["volume"])
-        if "squelch" in changes:
-            self.receiver.set_squelch(updated["squelch"])
+        if changes.keys() & {"squelch", "monitor"}:
+            self.receiver.set_squelch(0 if updated["monitor"] else updated["squelch"])
         self.state = updated
         return self.status()
 
@@ -95,7 +105,7 @@ class Radio:
         end = bisect_right(carriers, center + radius * 1000)
         results = []
         for candidate, carrier in zip(channels[start:end], carriers[start:end]):
-            level = self.receiver.measure(carrier, 25000 if mode == 25 else 8333)
-            if level > 0 and level >= self.state["squelch"]:
+            level = self.receiver.measure(carrier, SPACING_HZ[mode])
+            if self.passes_squelch(level):
                 results.append(dict(self.describe(candidate), level=level))
         return results

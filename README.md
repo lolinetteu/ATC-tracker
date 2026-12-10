@@ -19,13 +19,16 @@ un accès depuis la machine qui lance le serveur, `python3 server.py` suffit.
 ## Utilisation
 
 - Accorder via le curseur, les boutons ou la saisie directe. L’espacement
-  sélectionne une grille de canaux. Le grand saut est réglable en nombre de canaux.
+  sélectionne une grille de canaux et démarre à 8,33 kHz. Le grand saut est réglable en nombre de canaux.
 - Enregistrer les favoris dans le navigateur. Les réglages radio sont partagés
   pendant l’exécution du serveur et réinitialisés à son redémarrage.
 - Lancer un balayage autour de la porteuse courante. Il utilise l’espacement et
   le seuil de squelch sélectionnés. Cliquer sur un résultat l’accorde.
-- Choisir 118,000 MHz en 25 kHz et un rayon de 100 kHz pour voir plusieurs
+- À 118,005 MHz, lancer un balayage de 100 kHz pour voir plusieurs
   résultats simulés avec les réglages par défaut.
+- Le voyant vert indique que le signal du canal courant atteint le seuil
+  de squelch. Le bouton **Écoute forcée** contourne ce seuil pour l’écoute,
+  tout en conservant le réglage pour le voyant et le balayage.
 
 ## Noms de canaux
 

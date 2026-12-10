@@ -21,12 +21,19 @@
         <div id="station"></div>
         <p id="carrier"></p>
       </div>
-      <label for="dial">Parcourir la bande</label>
+      <label for="dial">Parcourir la bande (MHz)</label>
       <input id="dial" type="range" min="0" max="0" value="0">
-      <div class="bounds"><span>118 MHz</span><span>137 MHz</span></div>
+      <div class="scale" aria-hidden="true">
+        <span style="--position: 0%">118</span>
+        <span style="--position: 21.05%">122</span>
+        <span style="--position: 42.11%">126</span>
+        <span style="--position: 63.16%">130</span>
+        <span style="--position: 84.21%">134</span>
+        <span style="--position: 100%">137</span>
+      </div>
       <div class="fields">
         <label>Espacement
-          <select id="spacing"><option value="25">25 kHz</option><option value="8">8,33 kHz</option></select>
+          <select id="spacing"><option value="25">25 kHz</option><option value="8" selected>8,33 kHz</option></select>
         </label>
         <label>Grand saut
           <select id="jump"><option value="5">5 canaux</option><option value="10" selected>10 canaux</option><option value="20">20 canaux</option></select>
@@ -39,7 +46,7 @@
         <button id="forward-large" type="button">+10</button>
       </div>
       <form id="direct" class="inline">
-        <label>Canal (MHz)<input id="entry" inputmode="decimal" maxlength="7" placeholder="118,000" required></label>
+        <label>Canal (MHz)<input id="entry" inputmode="decimal" maxlength="7" placeholder="118,005" required></label>
         <button>Accorder</button>
       </form>
     </section>
@@ -48,6 +55,10 @@
       <div class="fields">
         <div><label for="volume">Volume <output id="volume-value"></output></label><input id="volume" type="range" min="0" max="100"></div>
         <div><label for="squelch">Squelch <output id="squelch-value"></output></label><input id="squelch" type="range" min="0" max="100"></div>
+      </div>
+      <div class="audio-controls">
+        <p id="squelch-status" role="status"><span id="squelch-led" class="led" aria-hidden="true"></span><span id="squelch-text"></span></p>
+        <button id="monitor" type="button" aria-pressed="false">Écoute forcée <span id="monitor-state" aria-hidden="true">OFF</span></button>
       </div>
     </section>
     <div class="columns">

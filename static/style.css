@@ -14,7 +14,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; f
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(1.45rem, 5vw, 2.35rem); }
 h2 { font-size: 1.15rem; margin-bottom: 12px; }
-.eyebrow, .bounds, #carrier, #scan-summary, #favorites-empty { color: var(--muted); font-size: .88rem; }
+.eyebrow, .scale, #carrier, #scan-summary, #favorites-empty { color: var(--muted); font-size: .88rem; }
 .mode { color: #ffd894; border: 1px solid #816438; border-radius: 6px; padding: 5px 10px; }
 .panel { background: #19262e; border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; min-width: 0; }
 .readout { background: #0e191d; border-radius: 8px; padding: 14px 18px; margin-bottom: 14px; color: var(--accent); }
@@ -30,12 +30,20 @@ button { cursor: pointer; color: var(--accent); }
 button:hover { background: #243941; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.bounds, li, .inline { display: flex; justify-content: space-between; gap: 8px; }
+li, .inline { display: flex; justify-content: space-between; gap: 8px; }
 .inline { align-items: end; margin-top: 12px; }
 .inline label { flex: 1; min-width: 0; }
 .fields, .columns, .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }
-.bounds { margin-bottom: 12px; }
+.scale { position: relative; height: 27px; margin: 0 9px 12px; font-variant-numeric: tabular-nums; }
+.scale span { position: absolute; left: var(--position); transform: translateX(-50%); }
+.scale span::before { content: ""; display: block; width: 1px; height: 5px; background: var(--muted); margin: 0 auto 2px; }
+.audio-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+#squelch-status { display: flex; align-items: center; gap: 8px; }
+.led { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #394b53; border: 1px solid var(--muted); }
+.led.lit { background: #66f98d; border-color: #9affb4; box-shadow: 0 0 8px #66f98d99; }
+#monitor[aria-pressed=true] { color: #10191e; background: var(--accent); }
+#monitor-state { margin-left: 6px; font-weight: 700; }
 ul { padding: 0; list-style: none; margin: 8px 0 0; }
 li { align-items: center; margin: 6px 0; }
 li button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
