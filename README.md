@@ -26,9 +26,9 @@ un accès depuis la machine qui lance le serveur, `python3 server.py` suffit.
   le seuil de squelch sélectionnés. Cliquer sur un résultat l’accorde.
 - À 118,005 MHz, lancer un balayage de 100 kHz pour voir plusieurs
   résultats simulés avec les réglages par défaut.
-- Le voyant vert indique que le signal du canal courant atteint le seuil
-  de squelch. Le bouton **Écoute forcée** contourne ce seuil pour l’écoute,
-  tout en conservant le réglage pour le voyant et le balayage.
+- Le voyant vert s’allume quand le signal du canal courant atteint le seuil
+  de squelch ou quand **Écoute forcée** est activée. Le balayage utilise
+  le seuil réglé.
 
 ## Noms de canaux
 
