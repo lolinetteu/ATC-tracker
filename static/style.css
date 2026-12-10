@@ -38,8 +38,8 @@ li, .inline { display: flex; justify-content: space-between; gap: 8px; }
 .scale { position: relative; height: 27px; margin: 0 9px 12px; font-variant-numeric: tabular-nums; }
 .scale span { position: absolute; left: var(--position); transform: translateX(-50%); }
 .scale span::before { content: ""; display: block; width: 1px; height: 5px; background: var(--muted); margin: 0 auto 2px; }
+.scale span:empty::before { height: 3px; }
 .audio-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-#squelch-status { display: flex; align-items: center; gap: 8px; }
 .led { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #394b53; border: 1px solid var(--muted); }
 .led.lit { background: #66f98d; border-color: #9affb4; box-shadow: 0 0 8px #66f98d99; }
 #monitor[aria-pressed=true] { color: #10191e; background: var(--accent); }

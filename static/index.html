@@ -24,12 +24,26 @@
       <label for="dial">Parcourir la bande (MHz)</label>
       <input id="dial" type="range" min="0" max="0" value="0">
       <div class="scale" aria-hidden="true">
-        <span style="--position: 0%">118</span>
-        <span style="--position: 21.05%">122</span>
-        <span style="--position: 42.11%">126</span>
-        <span style="--position: 63.16%">130</span>
-        <span style="--position: 84.21%">134</span>
-        <span style="--position: 100%">137</span>
+        <span style="--position: 0.0000%">118</span>
+        <span style="--position: 5.2632%"></span>
+        <span style="--position: 10.5263%"></span>
+        <span style="--position: 15.7895%"></span>
+        <span style="--position: 21.0526%">122</span>
+        <span style="--position: 26.3158%"></span>
+        <span style="--position: 31.5789%"></span>
+        <span style="--position: 36.8421%"></span>
+        <span style="--position: 42.1053%">126</span>
+        <span style="--position: 47.3684%"></span>
+        <span style="--position: 52.6316%"></span>
+        <span style="--position: 57.8947%"></span>
+        <span style="--position: 63.1579%">130</span>
+        <span style="--position: 68.4211%"></span>
+        <span style="--position: 73.6842%"></span>
+        <span style="--position: 78.9474%"></span>
+        <span style="--position: 84.2105%">134</span>
+        <span style="--position: 89.4737%"></span>
+        <span style="--position: 94.7368%"></span>
+        <span style="--position: 100.0000%">137</span>
       </div>
       <div class="fields">
         <label>Espacement
@@ -57,7 +71,7 @@
         <div><label for="squelch">Squelch <output id="squelch-value"></output></label><input id="squelch" type="range" min="0" max="100"></div>
       </div>
       <div class="audio-controls">
-        <p id="squelch-status" role="status"><span id="squelch-led" class="led" aria-hidden="true"></span><span id="squelch-text"></span></p>
+        <span id="squelch-led" class="led" role="img" aria-label="Voyant du squelch"></span>
         <button id="monitor" type="button" aria-pressed="false">Écoute forcée <span id="monitor-state" aria-hidden="true">OFF</span></button>
       </div>
     </section>
