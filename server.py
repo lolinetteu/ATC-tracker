@@ -89,7 +89,7 @@ def main():
         parser.error(str(error))
     with HTTPServer((args.host, args.port), Handler) as server:
         server.radio = Radio(SimulatedReceiver(), names)
-        print("Interface VHF disponible sur le port {}".format(args.port), flush=True)
+        print("ATC-tracker disponible sur le port {}".format(args.port), flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
