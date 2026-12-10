@@ -1,0 +1,222 @@
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const frequency = (channel) => (channel / 1000).toFixed(3).replace(".", ",");
+const storageKey = "vhf-favoris";
+let grids;
+let state;
+let pending = Promise.resolve();
+let favorites = [];
+
+function report(error) {
+  byId("error").textContent = error.message;
+  byId("error").hidden = false;
+}
+
+async function api(path, changes) {
+  const options = changes === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes)
+  };
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+function render() {
+  const channels = grids[state.mode];
+  const dial = byId("dial");
+  dial.max = channels.length - 1;
+  dial.value = channels.indexOf(state.channel);
+  dial.setAttribute("aria-valuetext", frequency(state.channel) + " MHz");
+  byId("channel").textContent = frequency(state.channel);
+  byId("entry").value = frequency(state.channel);
+  byId("station").textContent = state.name || "Canal sans nom dans le catalogue";
+  byId("carrier").textContent = "Porteuse " + (state.hz / 1e6).toFixed(6).replace(".", ",") + " MHz";
+  byId("spacing").value = state.mode;
+  for (const key of ["volume", "squelch"]) {
+    byId(key).value = state[key];
+    byId(key + "-value").textContent = state[key] + " %";
+  }
+}
+
+function enqueue(operation) {
+  pending = pending.then(async () => {
+    byId("error").hidden = true;
+    await operation();
+  }).catch((error) => {
+    render();
+    report(error);
+  });
+}
+
+function update(getChanges) {
+  enqueue(async () => {
+    state = await api("/api/radio", getChanges());
+    render();
+  });
+}
+
+function tune(channel, mode) {
+  update(() => ({ channel, mode }));
+}
+
+function step(amount) {
+  update(() => {
+    const channels = grids[state.mode];
+    const index = channels.indexOf(state.channel) + amount;
+    return { channel: channels[Math.max(0, Math.min(index, channels.length - 1))] };
+  });
+}
+
+function button(label, action, accessibleLabel) {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.textContent = label;
+  if (accessibleLabel) element.setAttribute("aria-label", accessibleLabel);
+  element.addEventListener("click", action);
+  return element;
+}
+
+function saveFavorites(updated) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+    favorites = updated;
+    renderFavorites();
+  } catch {
+    report(new Error("Le navigateur ne permet pas d’enregistrer les favoris."));
+  }
+}
+
+function renderFavorites() {
+  const list = byId("favorites-list");
+  list.replaceChildren();
+  byId("favorites-empty").hidden = favorites.length > 0;
+  for (const favorite of favorites) {
+    const item = document.createElement("li");
+    const label = frequency(favorite.channel) + " · " + favorite.name;
+    item.append(
+      button(label, () => tune(favorite.channel, favorite.mode)),
+      button("Retirer", () => saveFavorites(favorites.filter((entry) => entry !== favorite)), "Retirer " + label)
+    );
+    list.append(item);
+  }
+}
+
+function bind() {
+  const dial = byId("dial");
+  dial.addEventListener("input", () => {
+    const channel = grids[Number(byId("spacing").value)]?.[Number(dial.value)];
+    if (channel === undefined) return;
+    byId("channel").textContent = frequency(channel);
+    dial.setAttribute("aria-valuetext", frequency(channel) + " MHz");
+  });
+  dial.addEventListener("change", () => {
+    const channel = grids[state.mode][Number(dial.value)];
+    tune(channel, state.mode);
+  });
+  byId("spacing").addEventListener("change", (event) => {
+    const mode = Number(event.target.value);
+    update(() => ({ mode }));
+  });
+  const jump = byId("jump");
+  function labelJumps() {
+    byId("back-large").textContent = "−" + jump.value;
+    byId("forward-large").textContent = "+" + jump.value;
+    byId("back-large").setAttribute("aria-label", "Reculer de " + jump.value + " canaux");
+    byId("forward-large").setAttribute("aria-label", "Avancer de " + jump.value + " canaux");
+  }
+  jump.addEventListener("change", labelJumps);
+  labelJumps();
+  byId("back").onclick = () => step(-1);
+  byId("forward").onclick = () => step(1);
+  byId("back-large").onclick = () => step(-Number(jump.value));
+  byId("forward-large").onclick = () => step(Number(jump.value));
+  for (const key of ["volume", "squelch"]) {
+    byId(key).addEventListener("input", (event) => {
+      byId(key + "-value").textContent = event.target.value + " %";
+    });
+    byId(key).addEventListener("change", (event) => {
+      const value = Number(event.target.value);
+      update(() => ({ [key]: value }));
+    });
+  }
+  byId("direct").onsubmit = (event) => {
+    event.preventDefault();
+    const text = byId("entry").value.trim();
+    if (!/^\d{3}([.,]\d{1,3})?$/.test(text)) {
+      report(new Error("Saisis un canal en MHz, par exemple 118,025."));
+      return;
+    }
+    const channel = Math.round(Number(text.replace(",", ".")) * 1000);
+    const mode = [25, 8].find((candidate) => grids[candidate].includes(channel));
+    if (mode === undefined) {
+      report(new Error("Ce désignateur ne correspond à aucun canal de la bande."));
+      return;
+    }
+    tune(channel, mode);
+  };
+  byId("favorite-form").onsubmit = (event) => {
+    event.preventDefault();
+    const field = byId("nickname");
+    const name = field.value.trim();
+    enqueue(() => {
+      const favorite = { channel: state.channel, mode: state.mode, name: name || state.name || "Sans nom" };
+      saveFavorites([...favorites.filter((item) => item.channel !== favorite.channel), favorite]);
+      field.value = "";
+    });
+  };
+  byId("scan-form").onsubmit = (event) => {
+    event.preventDefault();
+    const radius = byId("radius").value;
+    const summary = byId("scan-summary");
+    const results = byId("results");
+    enqueue(async () => {
+      const center = frequency(state.channel);
+      const mode = state.mode;
+      results.replaceChildren();
+      summary.textContent = "Balayage en cours…";
+      try {
+        const channels = await api("/api/scan?radius=" + encodeURIComponent(radius));
+        summary.textContent = channels.length + " signal(aux) autour de " + center + " MHz (±" + radius + " kHz).";
+        for (const signal of channels) {
+          const item = document.createElement("li");
+          item.append(button(
+            frequency(signal.channel) + " MHz · " + (signal.name || "Sans nom") + " · " + signal.level + " %",
+            () => tune(signal.channel, mode)
+          ));
+          results.append(item);
+        }
+      } catch (error) {
+        summary.textContent = "Le balayage a échoué.";
+        throw error;
+      }
+    });
+  };
+}
+
+async function start() {
+  const controls = document.querySelectorAll("input, select, button");
+  controls.forEach((control) => { control.disabled = true; });
+  try {
+    [grids, state] = await Promise.all([api("/api/channels"), api("/api/radio")]);
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      if (Array.isArray(saved)) {
+        favorites = saved.filter((item) => item && grids[item.mode]?.includes(item.channel) && typeof item.name === "string");
+      }
+    } catch {
+      report(new Error("Les favoris enregistrés sont illisibles."));
+    }
+    render();
+    renderFavorites();
+    bind();
+    controls.forEach((control) => { control.disabled = false; });
+  } catch (error) {
+    report(error);
+  }
+}
+
+start();

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radio VHF aéronautique</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">118–137 MHz · Bande air</p><h1>Radio VHF aéronautique</h1></div>
+      <span class="mode">Simulation</span>
+    </header>
+    <section class="panel" aria-labelledby="tuning">
+      <h2 id="tuning">Accord</h2>
+      <div class="readout">
+        <p>Canal</p>
+        <div><output id="channel">—</output> <span>MHz</span></div>
+        <p id="station"></p>
+        <p id="carrier"></p>
+      </div>
+      <label for="dial">Parcourir la bande</label>
+      <input id="dial" type="range" min="0" max="0" value="0">
+      <div class="bounds"><span>118 MHz</span><span>137 MHz</span></div>
+      <div class="fields">
+        <label>Espacement
+          <select id="spacing"><option value="25">25 kHz</option><option value="8">8,33 kHz</option></select>
+        </label>
+        <label>Grand saut
+          <select id="jump"><option value="5">5 canaux</option><option value="10" selected>10 canaux</option><option value="20">20 canaux</option></select>
+        </label>
+      </div>
+      <div class="steps">
+        <button id="back-large" type="button">−10</button>
+        <button id="back" type="button" aria-label="Canal précédent">−1</button>
+        <button id="forward" type="button" aria-label="Canal suivant">+1</button>
+        <button id="forward-large" type="button">+10</button>
+      </div>
+      <form id="direct" class="inline">
+        <label>Canal (MHz)<input id="entry" inputmode="decimal" maxlength="7" placeholder="118,000" required></label>
+        <button>Accorder</button>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="audio">
+      <h2 id="audio">Audio</h2>
+      <div class="fields">
+        <div><label for="volume">Volume <output id="volume-value"></output></label><input id="volume" type="range" min="0" max="100"></div>
+        <div><label for="squelch">Squelch <output id="squelch-value"></output></label><input id="squelch" type="range" min="0" max="100"></div>
+      </div>
+    </section>
+    <div class="columns">
+      <section class="panel" aria-labelledby="favorites">
+        <h2 id="favorites">Favoris</h2>
+        <form id="favorite-form" class="inline">
+          <label>Nom du favori<input id="nickname" maxlength="80" placeholder="Facultatif"></label>
+          <button>Enregistrer</button>
+        </form>
+        <p id="favorites-empty">Aucun favori enregistré.</p>
+        <ul id="favorites-list"></ul>
+      </section>
+      <section class="panel" aria-labelledby="scanner">
+        <h2 id="scanner">Balayage local</h2>
+        <form id="scan-form" class="inline">
+          <label>Rayon (kHz)<input id="radius" type="number" min="25" max="2000" value="100" required></label>
+          <button>Scanner</button>
+        </form>
+        <p id="scan-summary" role="status">Prêt à scanner autour du canal courant.</p>
+        <ul id="results"></ul>
+      </section>
+    </div>
+    <p id="error" role="alert" hidden></p>
+  </main>
+</body>
+</html>
