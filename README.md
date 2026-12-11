@@ -16,6 +16,32 @@ Ouvrir `http://ADRESSE_DU_PI:3000` sur le réseau local de confiance. L’API
 est partagée entre les navigateurs et fonctionne sans authentification. Pour
 un accès depuis la machine qui lance le serveur, `python3 server.py` suffit.
 
+## Démarrage automatique sur le Raspberry Pi
+
+Placer le projet dans `~/ATC-tracker`. Pour un dépôt privé, on peut télécharger
+l’archive ZIP depuis GitHub sur un ordinateur connecté, puis la transférer sur
+le Pi par SCP et décompresser son contenu dans ce dossier.
+
+Depuis une session SSH ouverte sous le compte qui héberge le projet :
+
+```sh
+cd ~/ATC-tracker
+install -Dm644 deploy/atc-tracker.service ~/.config/systemd/user/atc-tracker.service
+systemctl --user daemon-reload
+sudo loginctl enable-linger "$(id -un)"
+systemctl --user enable --now atc-tracker.service
+systemctl --user status atc-tracker.service --no-pager
+```
+
+Le service tourne sous ce compte sur le port 3000. Le maintien de la session
+systemd utilisateur permet de lancer le service au démarrage du Pi et de le
+laisser tourner après la déconnexion SSH. Ouvrir
+`http://NOM_DU_PI.local:3000` depuis le réseau local de confiance.
+
+Après une mise à jour du code, redémarrer le service avec
+`systemctl --user restart atc-tracker.service`. Les journaux sont disponibles
+avec `journalctl --user -u atc-tracker.service`.
+
 ## Utilisation
 
 - Accorder via le curseur, les boutons ou la saisie directe. L’espacement
