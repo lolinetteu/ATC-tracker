@@ -42,7 +42,7 @@ li, .inline { display: flex; justify-content: space-between; gap: 8px; }
 .audio-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .led { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #394b53; border: 1px solid var(--muted); }
 .led.lit { background: #66f98d; border-color: #9affb4; box-shadow: 0 0 8px #66f98d99; }
-#monitor[aria-pressed=true] { color: #10191e; background: var(--accent); }
+#monitor[aria-pressed=true], #web-audio[aria-pressed=true] { color: #10191e; background: var(--accent); }
 #monitor-state { margin-left: 6px; font-weight: 700; }
 ul { padding: 0; list-style: none; margin: 8px 0 0; }
 li { align-items: center; margin: 6px 0; }

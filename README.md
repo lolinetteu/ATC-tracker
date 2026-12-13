@@ -105,14 +105,15 @@ Pour tester sur le port 3001 pendant que le service de simulation tourne :
 
 ```sh
 cd ~/ATC-tracker
-python3 server.py --host 0.0.0.0 --port 3001 --receiver rtl-sdr --sdr-audio-device default
+python3 server.py --host 0.0.0.0 --port 3001 --receiver rtl-sdr
 ```
 
-Ouvrir `http://rasploli.local:3001`. Le son AM sort sur le périphérique ALSA
-du Pi. L’interface web pilote l’écoute et le volume. Elle ne reçoit pas de
-flux audio. Utiliser `aplay -L` pour voir les périphériques disponibles et
-passer le nom souhaité à `--sdr-audio-device`, ou omettre l’option pour tester
-la réception sans sortie audio.
+Ouvrir `http://rasploli.local:3001` et cliquer sur **Son sur cette page**.
+Un deuxième clic coupe le son dans ce navigateur. Le volume et le squelch
+s’appliquent au flux du canal courant. Le flux mono fonctionne sur le réseau
+local sans dépendance de lecture supplémentaire sur le Pi. Pour écouter
+également sur le Pi, ajouter `--sdr-audio-device default`. La commande
+`aplay -L` liste les autres périphériques ALSA disponibles.
 
 Une fois le test réussi, ajouter les mêmes options à la ligne `ExecStart`
 du service utilisateur, en conservant le port 3000, puis lancer

@@ -19,23 +19,30 @@ STATIC = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    def send_content(self, status, content_type, payload):
+    def log_request(self, code="-", size="-"):
+        # Les lectures audio réussies s’enchaînent environ dix fois par seconde.
+        if code != 200 or urlsplit(self.path).path != "/api/audio":
+            super().log_request(code, size)
+
+    def send_content(self, status, content_type, payload, headers=()):
         self.send_response(status)
-        self.send_header("Content-Type", content_type + "; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        for key, value in headers:
+            self.send_header(key, str(value))
         self.end_headers()
         self.wfile.write(payload)
 
     def json(self, value, status=200):
-        self.send_content(status, "application/json", json.dumps(value).encode("utf-8"))
+        self.send_content(status, "application/json; charset=utf-8", json.dumps(value).encode("utf-8"))
 
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path in STATIC:
             filename, content_type = STATIC[url.path]
-            self.send_content(200, content_type, (ROOT / "static" / filename).read_bytes())
+            self.send_content(200, content_type + "; charset=utf-8", (ROOT / "static" / filename).read_bytes())
         elif url.path == "/api/radio":
             try:
                 self.json(self.server.radio.status())
@@ -43,6 +50,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.json({"error": str(error)}, 503)
         elif url.path == "/api/channels":
             self.json(CHANNELS)
+        elif url.path == "/api/audio":
+            self.send_audio(url.query)
         elif url.path == "/api/scan":
             try:
                 radius = int(parse_qs(url.query).get("radius", ["100"])[0])
@@ -53,6 +62,29 @@ class Handler(BaseHTTPRequestHandler):
                 self.json({"error": str(error)}, 503)
         else:
             self.json({"error": "Page introuvable."}, 404)
+
+    def send_audio(self, query):
+        receiver = self.server.radio.receiver
+        if receiver.kind != "rtl-sdr":
+            self.json({"error": "Le mode simulation ne produit pas d’audio."}, 404)
+            return
+        try:
+            values = parse_qs(query).get("after")
+            sequence = int(values[0]) if values else None
+            if sequence is not None and sequence < 0:
+                raise ValueError
+        except ValueError:
+            self.json({"error": "Position audio invalide."}, 400)
+            return
+        try:
+            rate, sequence, generation, payload = receiver.audio_since(sequence)
+        except ReceiverError as error:
+            self.json({"error": str(error)}, 503)
+            return
+        self.send_content(200, "application/octet-stream", payload, (
+            ("X-Audio-Rate", rate), ("X-Audio-Sequence", sequence),
+            ("X-Audio-Generation", generation),
+        ))
 
     def do_POST(self):
         if self.path != "/api/radio":

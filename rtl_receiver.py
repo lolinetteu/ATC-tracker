@@ -3,9 +3,11 @@
 import csv
 import shutil
 import subprocess
+import sys
 from array import array
+from collections import deque
 from math import hypot, isfinite, log10
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 
 
 class ReceiverError(RuntimeError):
@@ -51,6 +53,10 @@ class RtlReceiver:
         self.level = 0
         self.frequency = None
         self.capture = self.player = self.worker = None
+        self.audio_lock = Lock()
+        self.audio_blocks = deque(maxlen=6)
+        self.audio_sequence = 0
+        self.audio_generation = 0
 
     def close(self):
         for process in (self.capture, self.player):
@@ -91,6 +97,10 @@ class RtlReceiver:
     def start(self, carrier, spacing_hz):
         rate = 12000 if spacing_hz == 8333 else 24000
         self.level = 0
+        with self.audio_lock:
+            self.audio_blocks.clear()
+            self.audio_generation += 1
+            self.audio_rate = rate
         ready = Event()
         try:
             if self.audio_device:
@@ -131,18 +141,33 @@ class RtlReceiver:
                 mean = sum(envelope) / len(envelope)
                 db = 20 * log10(max(mean, 0.01) / 128)
                 self.level = relative_level(db, -42, -8)
+                volume = self.volume * 1.6 if self.level >= self.squelch else 0
+                pcm = array("h")
+                for magnitude in envelope:
+                    dc += 0.03 * (magnitude - dc)
+                    sample = int((magnitude - dc) * volume)
+                    pcm.append(max(-32768, min(32767, sample)))
+                if sys.byteorder == "big":
+                    pcm.byteswap()
+                data = pcm.tobytes()
+                with self.audio_lock:
+                    self.audio_sequence += 1
+                    self.audio_blocks.append((self.audio_sequence, data))
                 if self.player is not None:
-                    volume = self.volume * 1.6 if self.level >= self.squelch else 0
-                    pcm = array("h")
-                    for magnitude in envelope:
-                        dc += 0.03 * (magnitude - dc)
-                        sample = int((magnitude - dc) * volume)
-                        pcm.append(max(-32768, min(32767, sample)))
-                    self.player.stdin.write(pcm.tobytes())
+                    self.player.stdin.write(data)
                     self.player.stdin.flush()
                 ready.set()
         except OSError:
             return
+
+    def audio_since(self, sequence):
+        if not self.healthy():
+            raise ReceiverError("Le flux audio RTL-SDR est interrompu.")
+        with self.audio_lock:
+            if sequence is None or sequence > self.audio_sequence:
+                sequence = self.audio_sequence - 1
+            payload = b"".join(data for index, data in self.audio_blocks if index > sequence)
+            return self.audio_rate, self.audio_sequence, self.audio_generation, payload
 
     def set_volume(self, value):
         self.volume = value

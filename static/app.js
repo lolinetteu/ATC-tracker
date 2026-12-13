@@ -7,6 +7,7 @@ let grids;
 let state;
 let pending = Promise.resolve();
 let favorites = [];
+let webAudio;
 
 function report(error) {
   byId("error").textContent = error.message;
@@ -68,6 +69,79 @@ async function refreshListening() {
     if (state === snapshot) renderListening(false);
   } finally {
     setTimeout(refreshListening, 500);
+  }
+}
+
+function stopWebAudio() {
+  const player = webAudio;
+  webAudio = undefined;
+  byId("web-audio").setAttribute("aria-pressed", "false");
+  player.controller.abort();
+  player.context.close().catch(() => {});
+}
+
+async function playWebAudio(player) {
+  const { context, controller } = player;
+  let sequence;
+  let generation;
+  let nextTime = 0;
+  let output;
+  while (webAudio === player) {
+    const query = sequence === undefined ? "" : "?after=" + sequence;
+    const response = await fetch("/api/audio" + query, { signal: controller.signal });
+    if (!response.ok) throw new Error((await response.json()).error);
+    const rate = Number(response.headers.get("X-Audio-Rate"));
+    sequence = Number(response.headers.get("X-Audio-Sequence"));
+    const nextGeneration = response.headers.get("X-Audio-Generation");
+    const bytes = await response.arrayBuffer();
+    if (webAudio !== player) return;
+    if (generation !== nextGeneration) {
+      if (output) output.disconnect();
+      output = context.createGain();
+      output.connect(context.destination);
+      generation = nextGeneration;
+      nextTime = 0;
+    }
+    if (bytes.byteLength && nextTime < context.currentTime + 0.5) {
+      const samples = new DataView(bytes);
+      const buffer = context.createBuffer(1, bytes.byteLength / 2, rate);
+      const channel = buffer.getChannelData(0);
+      for (let index = 0; index < channel.length; index += 1) {
+        channel[index] = samples.getInt16(index * 2, true) / 32768;
+      }
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(output);
+      if (nextTime < context.currentTime) nextTime = context.currentTime + 0.15;
+      source.start(nextTime);
+      nextTime += buffer.duration;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+async function toggleWebAudio() {
+  if (webAudio) {
+    stopWebAudio();
+    return;
+  }
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) {
+    report(new Error("Ce navigateur ne prend pas en charge la lecture audio."));
+    return;
+  }
+  let player;
+  try {
+    player = { context: new AudioContext(), controller: new AbortController() };
+    webAudio = player;
+    byId("error").hidden = true;
+    byId("web-audio").setAttribute("aria-pressed", "true");
+    await player.context.resume();
+    await playWebAudio(player);
+  } catch (error) {
+    if (player && webAudio !== player) return;
+    if (webAudio) stopWebAudio();
+    report(error);
   }
 }
 
@@ -261,6 +335,8 @@ async function start() {
     controls.forEach((control) => { control.disabled = false; });
     if (state.receiver === "rtl-sdr") {
       byId("receiver-mode").textContent = "RTL-SDR";
+      byId("web-audio").hidden = false;
+      byId("web-audio").onclick = toggleWebAudio;
       setTimeout(refreshListening, 500);
     }
   } catch (error) {
