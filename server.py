@@ -1,4 +1,4 @@
-"""Serveur local de démonstration. Démarrage avec python3 server.py."""
+"""Serveur local ATC-tracker. Démarrage avec python3 server.py."""
 
 import argparse
 import json
@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from radio import ALL_CHANNELS, CHANNELS, Radio, SimulatedReceiver
+
+from rtl_receiver import ReceiverError, RtlReceiver
 
 ROOT = Path(__file__).resolve().parent
 STATIC = {
@@ -35,7 +37,10 @@ class Handler(BaseHTTPRequestHandler):
             filename, content_type = STATIC[url.path]
             self.send_content(200, content_type, (ROOT / "static" / filename).read_bytes())
         elif url.path == "/api/radio":
-            self.json(self.server.radio.status())
+            try:
+                self.json(self.server.radio.status())
+            except ReceiverError as error:
+                self.json({"error": str(error)}, 503)
         elif url.path == "/api/channels":
             self.json(CHANNELS)
         elif url.path == "/api/scan":
@@ -44,6 +49,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(self.server.radio.scan(radius))
             except ValueError:
                 self.json({"error": "Rayon invalide (25 à 2 000 kHz)."}, 400)
+            except ReceiverError as error:
+                self.json({"error": str(error)}, 503)
         else:
             self.json({"error": "Page introuvable."}, 404)
 
@@ -65,6 +72,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json(self.server.radio.configure(changes))
         except ValueError as error:
             self.json({"error": str(error)}, 400)
+        except ReceiverError as error:
+            self.json({"error": str(error)}, 503)
 
     def setup(self):
         super().setup()
@@ -76,6 +85,11 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3000)
     parser.add_argument("--catalogue", type=Path, default=ROOT / "canaux-france.json")
+    parser.add_argument("--receiver", choices=("simulation", "rtl-sdr"), default="simulation")
+    parser.add_argument("--sdr-device", default="0")
+    parser.add_argument("--sdr-gain", type=float)
+    parser.add_argument("--sdr-ppm", type=int, default=0)
+    parser.add_argument("--sdr-audio-device", help="Périphérique ALSA, par exemple default.")
     args = parser.parse_args()
     valid_keys = {str(channel) for channel in ALL_CHANNELS}
     try:
@@ -93,12 +107,22 @@ def main():
     except (OSError, ValueError) as error:
         parser.error(str(error))
     with HTTPServer((args.host, args.port), Handler) as server:
-        server.radio = Radio(SimulatedReceiver(), names)
-        print("ATC-tracker disponible sur le port {}".format(args.port), flush=True)
         try:
+            receiver = (RtlReceiver(args.sdr_device, args.sdr_gain, args.sdr_ppm,
+                                    args.sdr_audio_device)
+                        if args.receiver == "rtl-sdr" else SimulatedReceiver())
+        except ReceiverError as error:
+            parser.exit(1, str(error) + "\n")
+        try:
+            server.radio = Radio(receiver, names)
+            print("ATC-tracker disponible sur le port {}".format(args.port), flush=True)
             server.serve_forever()
+        except ReceiverError as error:
+            parser.exit(1, str(error) + "\n")
         except KeyboardInterrupt:
             pass
+        finally:
+            receiver.close()
 
 
 if __name__ == "__main__":

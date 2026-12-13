@@ -42,14 +42,32 @@ function render() {
   }
   byId("carrier").textContent = "Porteuse " + (state.hz / 1e6).toFixed(6).replace(".", ",") + " MHz";
   byId("spacing").value = state.mode;
-  const led = byId("squelch-led");
-  led.classList.toggle("lit", state.listening);
-  led.setAttribute("aria-label", state.listening ? "Voyant d’écoute allumé" : "Voyant d’écoute éteint");
+  renderListening(state.listening);
   byId("monitor").setAttribute("aria-pressed", String(state.monitor));
   byId("monitor-state").textContent = state.monitor ? "ON" : "OFF";
   for (const key of ["volume", "squelch"]) {
     byId(key).value = state[key];
     byId(key + "-value").textContent = state[key] + " %";
+  }
+}
+
+function renderListening(listening) {
+  const led = byId("squelch-led");
+  led.classList.toggle("lit", listening);
+  led.setAttribute("aria-label", listening ? "Voyant d’écoute allumé" : "Voyant d’écoute éteint");
+}
+
+async function refreshListening() {
+  const snapshot = state;
+  try {
+    const current = await api("/api/radio");
+    const sameSettings = ["channel", "mode", "squelch", "monitor"]
+      .every((key) => snapshot[key] === current[key]);
+    if (state === snapshot && sameSettings) renderListening(current.listening);
+  } catch {
+    if (state === snapshot) renderListening(false);
+  } finally {
+    setTimeout(refreshListening, 500);
   }
 }
 
@@ -241,6 +259,10 @@ async function start() {
     renderFavorites();
     bind();
     controls.forEach((control) => { control.disabled = false; });
+    if (state.receiver === "rtl-sdr") {
+      byId("receiver-mode").textContent = "RTL-SDR";
+      setTimeout(refreshListening, 500);
+    }
   } catch (error) {
     report(error);
   }

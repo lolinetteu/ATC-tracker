@@ -83,13 +83,47 @@ Pour mettre à jour le catalogue France, télécharger `airports.csv` et
 python3 scripts/import_catalogue.py airports.csv airport-frequencies.csv > canaux-france.json
 ```
 
-## Intégration matérielle à venir
+## Réception avec la clé Nooelec RTL-SDR
 
-`radio.py` contient la logique d’accord et le contrat illustré par
-`SimulatedReceiver`. Le serveur instancie ce simulateur dans `server.py`.
-L’adaptateur du futur récepteur implémentera l’accord (porteuse en Hz et
-espacement nominal), le volume, le squelch et la mesure d’un canal sur une
-échelle de 0 à 100. Si la mesure exige de déplacer l’accord, l’adaptateur devra
-restaurer le canal d’écoute. Les commandes et mesures sont simulées, sans flux
-audio. Les détails d’accès au matériel et la restitution audio dépendent du
-modèle. L’exécution a été vérifiée en environnement de développement.
+Le backend prend en charge les clés RTL2832U compatibles avec `rtl-sdr`,
+dont le modèle Nooelec à tuner R820T2 indiqué pour ce projet. Le mode
+simulation reste le mode par défaut. Sur le Pi, installer les outils puis
+brancher la clé et son antenne VHF :
+
+```sh
+sudo apt install rtl-sdr alsa-utils
+rtl_test -t
+```
+
+Vérifier que `rtl_test` ouvre la clé sous le compte habituel. Le test
+peut afficher « No E4000 tuner found » après avoir identifié un tuner R820T.
+Pour un échec d’accès USB, vérifier les règles udev du paquet, le pilote
+DVB qui peut réclamer la clé et le journal avant de relancer. Fermer tout
+autre programme qui utilise la clé.
+
+Pour tester sur le port 3001 pendant que le service de simulation tourne :
+
+```sh
+cd ~/ATC-tracker
+python3 server.py --host 0.0.0.0 --port 3001 --receiver rtl-sdr --sdr-audio-device default
+```
+
+Ouvrir `http://rasploli.local:3001`. Le son AM sort sur le périphérique ALSA
+du Pi. L’interface web pilote l’écoute et le volume. Elle ne reçoit pas de
+flux audio. Utiliser `aplay -L` pour voir les périphériques disponibles et
+passer le nom souhaité à `--sdr-audio-device`, ou omettre l’option pour tester
+la réception sans sortie audio.
+
+Une fois le test réussi, ajouter les mêmes options à la ligne `ExecStart`
+du service utilisateur, en conservant le port 3000, puis lancer
+`systemctl --user daemon-reload` et
+`systemctl --user restart atc-tracker.service`. Arrêter le test sur le port
+3001 avant le redémarrage pour libérer la clé.
+
+Le tuner reçoit la porteuse correspondant au canal sélectionné. Les réglages
+`--sdr-gain` (dB), `--sdr-ppm` (correction en ppm) et `--sdr-device` (index ou
+numéro de série) sont optionnels. Le gain est automatique par défaut.
+Le balayage suspend brièvement la réception puis reprend l’accord courant.
+Les niveaux affichés sont des estimations relatives et leurs seuils devront
+être vérifiés sur le Pi avec la clé. Une antenne adaptée à la bande
+118–137 MHz est nécessaire pour évaluer la sensibilité.

@@ -1,0 +1,172 @@
+"""Réception AM pour une clé RTL2832U, via les outils rtl-sdr."""
+
+import csv
+import shutil
+import subprocess
+from array import array
+from math import hypot, isfinite, log10
+from threading import Event, Thread
+
+
+class ReceiverError(RuntimeError):
+    """Le périphérique ou un outil de réception est indisponible."""
+
+
+def relative_level(db, floor, ceiling):
+    return round(100 * min(1, max(0, (db - floor) / (ceiling - floor))))
+
+
+def spectrum_levels(output, carriers, spacing):
+    bins = []
+    for row in csv.reader(output.splitlines()):
+        low, high, step = map(float, row[2:5])
+        for index, value in enumerate(row[6:]):
+            hz = low + index * step
+            if hz < high:
+                db = float(value)
+                if isfinite(db):
+                    bins.append((hz, db))
+    if not bins:
+        raise ReceiverError("Le balayage RTL-SDR n’a retourné aucune mesure.")
+    return [
+        relative_level(max((db for hz, db in bins if abs(hz - carrier) < spacing / 2),
+                           default=-55), -55, -15)
+        for carrier in carriers
+    ]
+
+
+class RtlReceiver:
+    kind = "rtl-sdr"
+
+    def __init__(self, device, gain, ppm, audio_device):
+        for command in ("rtl_fm", "rtl_power") + (("aplay",) if audio_device else ()):
+            if not shutil.which(command):
+                raise ReceiverError("Commande introuvable : " + command)
+        self.options = ["-d", device, "-p", str(ppm)]
+        if gain is not None:
+            self.options.extend(["-g", str(gain)])
+        self.audio_device = audio_device
+        self.volume = 60
+        self.squelch = 35
+        self.level = 0
+        self.frequency = None
+        self.capture = self.player = self.worker = None
+
+    def close(self):
+        for process in (self.capture, self.player):
+            if process is not None and process.poll() is None:
+                process.terminate()
+        for process in (self.capture, self.player):
+            if process is None:
+                continue
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        if self.worker is not None:
+            self.worker.join()
+        if self.capture is not None:
+            self.capture.stdout.close()
+        if self.player is not None:
+            try:
+                self.player.stdin.close()
+            except BrokenPipeError:
+                pass
+        self.capture = self.player = self.worker = None
+
+    def tune(self, carrier, spacing_hz):
+        if self.frequency == (carrier, spacing_hz) and self.healthy():
+            return
+        previous = self.frequency
+        self.close()
+        try:
+            self.start(carrier, spacing_hz)
+        except ReceiverError:
+            if previous is not None and previous != (carrier, spacing_hz):
+                self.start(*previous)
+            raise
+        self.frequency = (carrier, spacing_hz)
+
+    def start(self, carrier, spacing_hz):
+        rate = 12000 if spacing_hz == 8333 else 24000
+        self.level = 0
+        ready = Event()
+        try:
+            if self.audio_device:
+                self.player = subprocess.Popen(
+                    ["aplay", "-q", "-D", self.audio_device, "-t", "raw",
+                     "-f", "S16_LE", "-c", "1", "-r", str(rate)],
+                    stdin=subprocess.PIPE,
+                )
+            self.capture = subprocess.Popen(
+                ["rtl_fm", *self.options, "-f", str(carrier), "-M", "raw",
+                 "-F", "9", "-s", str(rate), "-"],
+                stdout=subprocess.PIPE,
+            )
+            self.worker = Thread(target=self.receive, args=(ready,), daemon=True)
+            self.worker.start()
+            if ready.wait(timeout=4) and self.healthy():
+                return
+        except OSError as error:
+            self.close()
+            raise ReceiverError(str(error)) from error
+        self.close()
+        raise ReceiverError("Aucun flux RTL-SDR. Vérifie la clé, les droits USB et le journal.")
+
+    def healthy(self):
+        return (self.capture is not None and self.capture.poll() is None
+                and self.worker is not None and self.worker.is_alive()
+                and (self.player is None or self.player.poll() is None))
+
+    def receive(self, ready):
+        dc = 0.0
+        try:
+            while True:
+                block = self.capture.stdout.read(4096)
+                if len(block) != 4096:
+                    return
+                iq = array("h", block)  # rtl_fm émet dans l’ordre natif du Pi.
+                envelope = [hypot(i, q) for i, q in zip(iq[::2], iq[1::2])]
+                mean = sum(envelope) / len(envelope)
+                db = 20 * log10(max(mean, 0.01) / 128)
+                self.level = relative_level(db, -42, -8)
+                if self.player is not None:
+                    volume = self.volume * 1.6 if self.level >= self.squelch else 0
+                    pcm = array("h")
+                    for magnitude in envelope:
+                        dc += 0.03 * (magnitude - dc)
+                        sample = int((magnitude - dc) * volume)
+                        pcm.append(max(-32768, min(32767, sample)))
+                    self.player.stdin.write(pcm.tobytes())
+                    self.player.stdin.flush()
+                ready.set()
+        except OSError:
+            return
+
+    def set_volume(self, value):
+        self.volume = value
+
+    def set_squelch(self, value):
+        self.squelch = value
+
+    def measure(self, carrier, spacing_hz):
+        if not self.healthy():
+            raise ReceiverError("Le flux RTL-SDR est interrompu. Réaccorde le canal ou redémarre le service.")
+        return self.level
+
+    def scan(self, carriers, spacing_hz):
+        self.close()
+        try:
+            output = subprocess.run(
+                ["rtl_power", *self.options, "-f",
+                 "{}:{}:{}".format(carriers[0] - spacing_hz, carriers[-1] + spacing_hz,
+                                   spacing_hz // 4),
+                 "-i", "1", "-1", "-"],
+                stdout=subprocess.PIPE, text=True, check=True, timeout=12,
+            ).stdout
+            return spectrum_levels(output, carriers, spacing_hz)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            raise ReceiverError("Échec du balayage RTL-SDR. Consulte le journal.") from error
+        finally:
+            self.start(*self.frequency)

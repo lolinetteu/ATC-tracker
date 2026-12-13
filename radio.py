@@ -28,6 +28,14 @@ def nearest(channel, mode):
 class SimulatedReceiver:
     """Surface que le futur adaptateur devra implémenter."""
 
+    kind = "simulation"
+
+    def close(self):
+        pass
+
+    def scan(self, carriers, spacing_hz):
+        return [self.measure(carrier, spacing_hz) for carrier in carriers]
+
     def tune(self, carrier, spacing_hz):
         pass
 
@@ -61,7 +69,8 @@ class Radio:
         level = self.receiver.measure(channel["hz"], SPACING_HZ[self.state["mode"]])
         squelch_open = self.passes_squelch(level)
         return {**self.state, **channel, "squelch_open": squelch_open,
-                "listening": squelch_open or self.state["monitor"]}
+                "listening": squelch_open or self.state["monitor"],
+                "receiver": self.receiver.kind}
 
     def passes_squelch(self, level):
         return level > 0 and level >= self.state["squelch"]
@@ -104,8 +113,8 @@ class Radio:
         start = bisect_left(carriers, center - radius * 1000)
         end = bisect_right(carriers, center + radius * 1000)
         results = []
-        for candidate, carrier in zip(channels[start:end], carriers[start:end]):
-            level = self.receiver.measure(carrier, SPACING_HZ[mode])
+        levels = self.receiver.scan(carriers[start:end], SPACING_HZ[mode])
+        for candidate, level in zip(channels[start:end], levels):
             if self.passes_squelch(level):
                 results.append(dict(self.describe(candidate), level=level))
         return results
