@@ -16,6 +16,7 @@ from rtl_receiver import ReceiverError, RtlReceiver
 ROOT = Path(__file__).resolve().parent
 STATIC = {
     "/": ("index.html", "text/html"),
+    "/noise-reducer.js": ("noise-reducer.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
 }

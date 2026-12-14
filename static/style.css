@@ -59,3 +59,5 @@ summary { cursor: pointer; }
 
 #audio-filters { margin: 14px 0 0; min-width: 0; border: 1px solid var(--border); border-radius: 6px; }
 #audio-filters label + label { margin-top: 6px; }
+
+.noise-control { margin-top: 12px; }

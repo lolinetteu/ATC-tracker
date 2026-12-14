@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ATC-tracker</title>
   <link rel="stylesheet" href="/style.css">
+  <script defer src="/noise-reducer.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -88,6 +89,11 @@
             <label for="lowpass-frequency">Coupure <output id="lowpass-value">2 700 Hz</output></label>
             <input id="lowpass-frequency" type="range" min="1600" max="5000" step="100" value="2700">
           </div>
+        </div>
+        <div class="noise-control">
+          <label><input id="noise-enabled" type="checkbox"> Réduction du souffle</label>
+          <label for="noise-strength">Intensité <output id="noise-value">55 %</output></label>
+          <input id="noise-strength" type="range" min="0" max="100" step="5" value="55">
         </div>
       </fieldset>
     </section>

@@ -117,6 +117,7 @@ async function playWebAudio(player) {
   let generation;
   let nextTime = 0;
   let output;
+  let noiseReducer;
   while (webAudio === player) {
     const query = sequence === undefined ? "" : "?after=" + sequence;
     const response = await fetch("/api/audio" + query, { signal: controller.signal });
@@ -132,6 +133,7 @@ async function playWebAudio(player) {
       output.connect(player.input);
       generation = nextGeneration;
       nextTime = 0;
+      noiseReducer = undefined;
     }
     if (bytes.byteLength && nextTime < context.currentTime + 0.5) {
       const samples = new DataView(bytes);
@@ -140,12 +142,22 @@ async function playWebAudio(player) {
       for (let index = 0; index < channel.length; index += 1) {
         channel[index] = samples.getInt16(index * 2, true) / 32768;
       }
+      const strength = byId("noise-enabled").checked ? Number(byId("noise-strength").value) / 100 : 0;
+      if (strength) {
+        if (!noiseReducer) noiseReducer = new NoiseReducer(rate);
+        noiseReducer.process(channel, strength);
+      } else {
+        noiseReducer = undefined;
+      }
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(output);
       if (nextTime < context.currentTime) nextTime = context.currentTime + 0.15;
       source.start(nextTime);
       nextTime += buffer.duration;
+    } else if (bytes.byteLength) {
+      // Un bloc écarté ne doit pas être raccordé au recouvrement du bloc précédent.
+      noiseReducer = undefined;
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -394,6 +406,9 @@ async function start() {
       byId(type + "-frequency").addEventListener("input", updateFilterFrequencies);
     }
     updateFilterFrequencies();
+    byId("noise-strength").oninput = (event) => {
+      byId("noise-value").textContent = event.target.value + " %";
+    };
     setTimeout(refreshListening, 500);
   } catch (error) {
     report(error);
