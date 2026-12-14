@@ -43,6 +43,29 @@ Après une mise à jour du code, redémarrer le service avec
 `systemctl --user restart atc-tracker.service`. Les journaux sont disponibles
 avec `journalctl --user -u atc-tracker.service`.
 
+## Mettre à jour depuis une archive ZIP
+
+Copier `ATC-tracker-main.zip` dans le dossier personnel du Pi. La première fois,
+extraire le script de mise à jour dans un dossier temporaire et le lancer :
+
+```sh
+stage=$(mktemp -d) &&
+python3 -m zipfile -e ~/ATC-tracker-main.zip "$stage" &&
+python3 "$stage/ATC-tracker-main/scripts/update.py" ~/ATC-tracker-main.zip
+```
+
+Les fois suivantes, le script est déjà installé :
+
+```sh
+python3 ~/ATC-tracker/scripts/update.py ~/ATC-tracker-main.zip
+```
+
+Le script valide l’archive, conserve les fichiers locaux et redémarre le
+service utilisateur sans modifier sa configuration. Il vérifie l’API RTL-SDR
+sur le port 3000 et restaure la version précédente en cas d’échec. La clé
+doit être branchée et disponible. Arrêter tout test RTL-SDR en cours avant
+la mise à jour.
+
 ## Utilisation
 
 - Accorder via le curseur, les boutons ou la saisie directe. L’espacement
