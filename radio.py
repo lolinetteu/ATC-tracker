@@ -29,7 +29,8 @@ class Radio:
     def __init__(self, receiver, names):
         self.receiver = receiver
         self.names = names
-        self.state = dict(channel=CHANNELS[8][0], mode=8, volume=60, squelch=35, monitor=False)
+        self.state = dict(channel=CHANNELS[8][0], mode=8, volume=60, squelch=35,
+                          monitor=False, gain=receiver.initial_gain)
         self.configure(self.state)
 
     def describe(self, channel):
@@ -43,7 +44,7 @@ class Radio:
         squelch_open = self.passes_squelch(level)
         return {**self.state, **channel, "squelch_open": squelch_open,
                 "listening": squelch_open or self.state["monitor"],
-                "receiver": self.receiver.kind}
+                "receiver": self.receiver.kind, "gain_steps": self.receiver.gain_steps}
 
     def passes_squelch(self, level):
         return level > 0 and level >= self.state["squelch"]
@@ -55,6 +56,12 @@ class Radio:
             if key == "monitor":
                 if type(value) is not bool:
                     raise ValueError("L’écoute forcée doit être activée ou désactivée.")
+            elif key == "gain":
+                if value is not None and (
+                    type(value) not in (int, float)
+                    or value not in self.receiver.gain_steps and value != self.receiver.initial_gain
+                ):
+                    raise ValueError("Sélectionner un gain proposé ou le mode automatique.")
             elif type(value) is not int:
                 raise ValueError("Les réglages doivent être des entiers.")
         updated = dict(self.state, **changes)
@@ -67,8 +74,8 @@ class Radio:
             raise ValueError("Canal indisponible pour cet espacement.")
         if any(not 0 <= updated[key] <= 100 for key in ("volume", "squelch")):
             raise ValueError("Volume et squelch doivent être compris entre 0 et 100.")
-        if changes.keys() & {"channel", "mode"}:
-            self.receiver.tune(carrier_hz(updated["channel"]), SPACING_HZ[mode])
+        if changes.keys() & {"channel", "mode", "gain"}:
+            self.receiver.tune(carrier_hz(updated["channel"]), SPACING_HZ[mode], updated["gain"])
         if "volume" in changes:
             self.receiver.set_volume(updated["volume"])
         if changes.keys() & {"squelch", "monitor"}:

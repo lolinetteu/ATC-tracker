@@ -44,6 +44,7 @@ function render() {
   }
   byId("carrier").textContent = "Porteuse " + (state.hz / 1e6).toFixed(6).replace(".", ",") + " MHz";
   byId("spacing").value = state.mode;
+  byId("receiver-gain").value = state.gain ?? "";
   byId("monitor").setAttribute("aria-pressed", String(state.monitor));
   byId("monitor-state").textContent = state.monitor ? "ON" : "OFF";
   for (const key of ["volume", "squelch"]) {
@@ -311,6 +312,19 @@ function renderFavorites() {
   }
 }
 
+function bindReceiverGain() {
+  const selector = byId("receiver-gain");
+  const steps = new Set(state.gain_steps);
+  if (state.gain !== null) steps.add(state.gain);
+  for (const gain of [...steps].sort((a, b) => a - b)) {
+    selector.add(new Option(gain.toLocaleString("fr-FR") + " dB", String(gain)));
+  }
+  selector.onchange = () => {
+    const gain = selector.value === "" ? null : Number(selector.value);
+    update(() => ({ gain }));
+  };
+}
+
 function bind() {
   const dial = byId("dial");
   dial.addEventListener("input", () => {
@@ -415,6 +429,7 @@ async function start() {
     } catch (error) {
       report(error);
     }
+    bindReceiverGain();
     render();
     renderFavorites();
     bind();

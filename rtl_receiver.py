@@ -67,20 +67,24 @@ class IQLowPass:
 
 class RtlReceiver:
     kind = "rtl-sdr"
+    gain_steps = (
+        0.0, 0.9, 1.4, 2.7, 3.7, 7.7, 8.7, 12.5, 14.4, 15.7,
+        16.6, 19.7, 20.7, 22.9, 25.4, 28.0, 29.7, 32.8, 33.8, 36.4,
+        37.2, 38.6, 40.2, 42.1, 43.4, 43.9, 44.5, 48.0, 49.6,
+    )
 
     def __init__(self, device, gain, ppm, audio_device, if_cutoff=0):
         for command in ("rtl_fm", "rtl_power") + (("aplay",) if audio_device else ()):
             if not shutil.which(command):
                 raise ReceiverError("Commande introuvable : " + command)
         self.options = ["-d", device, "-p", str(ppm)]
-        if gain is not None:
-            self.options.extend(["-g", str(gain)])
+        self.initial_gain = gain
         self.audio_device = audio_device
         self.if_cutoff = if_cutoff
         self.volume = 60
         self.squelch = 35
         self.level = 0
-        self.frequency = None
+        self.tuning = None
         self.capture = self.player = self.worker = None
         self.audio_lock = Lock()
         self.audio_blocks = deque(maxlen=6)
@@ -110,20 +114,26 @@ class RtlReceiver:
                 pass
         self.capture = self.player = self.worker = None
 
-    def tune(self, carrier, spacing_hz):
-        if self.frequency == (carrier, spacing_hz) and self.healthy():
+    def tuner_options(self, gain):
+        if gain is None:
+            return self.options
+        return [*self.options, "-g", str(gain)]
+
+    def tune(self, carrier, spacing_hz, gain):
+        target = (carrier, spacing_hz, gain)
+        previous = self.tuning
+        if previous == target and self.healthy():
             return
-        previous = self.frequency
         self.close()
         try:
-            self.start(carrier, spacing_hz)
+            self.start(*target)
         except ReceiverError:
-            if previous is not None and previous != (carrier, spacing_hz):
+            if previous is not None and previous != target:
                 self.start(*previous)
             raise
-        self.frequency = (carrier, spacing_hz)
+        self.tuning = target
 
-    def start(self, carrier, spacing_hz):
+    def start(self, carrier, spacing_hz, gain):
         rate = 12000 if spacing_hz == 8333 else 24000
         channel_filter = IQLowPass(rate, self.if_cutoff) if self.if_cutoff else None
         self.level = 0
@@ -140,7 +150,7 @@ class RtlReceiver:
                     stdin=subprocess.PIPE,
                 )
             self.capture = subprocess.Popen(
-                ["rtl_fm", *self.options, "-f", str(carrier), "-M", "raw",
+                ["rtl_fm", *self.tuner_options(gain), "-f", str(carrier), "-M", "raw",
                  "-F", "9", "-s", str(rate), "-"],
                 stdout=subprocess.PIPE,
             )
@@ -216,7 +226,7 @@ class RtlReceiver:
         self.close()
         try:
             output = subprocess.run(
-                ["rtl_power", *self.options, "-f",
+                ["rtl_power", *self.tuner_options(self.tuning[2]), "-f",
                  "{}:{}:{}".format(carriers[0] - spacing_hz, carriers[-1] + spacing_hz,
                                    spacing_hz // 4),
                  "-i", "1", "-1", "-"],
@@ -226,4 +236,4 @@ class RtlReceiver:
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             raise ReceiverError("Échec du balayage RTL-SDR. Consulte le journal.") from error
         finally:
-            self.start(*self.frequency)
+            self.start(*self.tuning)

@@ -5,6 +5,7 @@ import json
 import os
 import sqlite3
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from math import isfinite
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -140,6 +141,8 @@ def main():
     parser.add_argument("--favorites-db", type=Path,
                         default=data_home / "atc-tracker" / "favorites.sqlite3")
     args = parser.parse_args()
+    if args.sdr_gain is not None and not isfinite(args.sdr_gain):
+        parser.error("--sdr-gain doit être une valeur finie en dB.")
     if args.sdr_if_cutoff != 0 and not 1500 <= args.sdr_if_cutoff <= 5000:
         parser.error("--sdr-if-cutoff doit valoir 0 ou être compris entre 1500 et 5000 Hz.")
     valid_keys = {str(channel) for channel in ALL_CHANNELS}

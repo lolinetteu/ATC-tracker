@@ -175,7 +175,11 @@ la ligne `ExecStart` du service utilisateur, puis lancer
 
 Le tuner reçoit la porteuse correspondant au canal sélectionné. Les réglages
 `--sdr-gain` (dB), `--sdr-ppm` (correction en ppm) et `--sdr-device` (index ou
-numéro de série) sont optionnels. Le gain est automatique par défaut.
+numéro de série) sont optionnels. Le gain est automatique par défaut. Dans **Audio → Gain du tuner**, choisir
+le mode automatique ou une des valeurs manuelles de la Nooelec R820T2.
+Le changement coupe brièvement la capture sur le canal courant et
+s’applique aussi au balayage. Après un redémarrage du service, le réglage
+reprend sa valeur de lancement.
 Le balayage suspend brièvement la réception puis reprend l’accord courant.
 Les niveaux affichés sont des estimations relatives et leurs seuils devront
 être vérifiés sur le Pi avec la clé. Une antenne adaptée à la bande
