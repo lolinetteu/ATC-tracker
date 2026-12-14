@@ -133,14 +133,14 @@ def main():
     parser.add_argument("--sdr-device", default="0")
     parser.add_argument("--sdr-gain", type=float)
     parser.add_argument("--sdr-ppm", type=int, default=0)
-    parser.add_argument("--sdr-if-cutoff", type=int,
-                        help="Coupure en Hz de chaque côté de la porteuse (0 pour désactiver).")
+    parser.add_argument("--sdr-if-cutoff", type=int, default=0,
+                        help="Coupure en Hz de chaque côté de la porteuse (désactivée par défaut).")
     parser.add_argument("--sdr-audio-device", help="Périphérique ALSA, par exemple default.")
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     parser.add_argument("--favorites-db", type=Path,
                         default=data_home / "atc-tracker" / "favorites.sqlite3")
     args = parser.parse_args()
-    if args.sdr_if_cutoff not in (None, 0) and not 1500 <= args.sdr_if_cutoff <= 5000:
+    if args.sdr_if_cutoff != 0 and not 1500 <= args.sdr_if_cutoff <= 5000:
         parser.error("--sdr-if-cutoff doit valoir 0 ou être compris entre 1500 et 5000 Hz.")
     valid_keys = {str(channel) for channel in ALL_CHANNELS}
     try:

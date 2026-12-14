@@ -68,7 +68,7 @@ class IQLowPass:
 class RtlReceiver:
     kind = "rtl-sdr"
 
-    def __init__(self, device, gain, ppm, audio_device, if_cutoff=None):
+    def __init__(self, device, gain, ppm, audio_device, if_cutoff=0):
         for command in ("rtl_fm", "rtl_power") + (("aplay",) if audio_device else ()):
             if not shutil.which(command):
                 raise ReceiverError("Commande introuvable : " + command)
@@ -125,10 +125,7 @@ class RtlReceiver:
 
     def start(self, carrier, spacing_hz):
         rate = 12000 if spacing_hz == 8333 else 24000
-        cutoff = self.if_cutoff
-        if cutoff is None:
-            cutoff = 3000 if spacing_hz == 8333 else 4500
-        channel_filter = IQLowPass(rate, cutoff) if cutoff else None
+        channel_filter = IQLowPass(rate, self.if_cutoff) if self.if_cutoff else None
         self.level = 0
         with self.audio_lock:
             self.audio_blocks.clear()
@@ -170,16 +167,15 @@ class RtlReceiver:
                 if len(block) != 4096:
                     return
                 iq = array("h", block)  # rtl_fm émet dans l’ordre natif du Pi.
-                if channel_filter is None:
-                    envelope = list(map(hypot, iq[::2], iq[1::2]))
-                else:
-                    envelope = channel_filter.envelope(iq)
+                envelope = list(map(hypot, iq[::2], iq[1::2]))
+                # Garder le réglage du squelch indépendant du filtre d’écoute.
                 mean = sum(envelope) / len(envelope)
                 db = 20 * log10(max(mean, 0.01) / 128)
                 self.level = relative_level(db, -42, -8)
                 volume = self.volume * 1.6 if self.level >= self.squelch else 0
+                audio_envelope = channel_filter.envelope(iq) if channel_filter else envelope
                 pcm = array("h")
-                for magnitude in envelope:
+                for magnitude in audio_envelope:
                     dc += 0.03 * (magnitude - dc)
                     sample = int((magnitude - dc) * volume)
                     pcm.append(max(-32768, min(32767, sample)))

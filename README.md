@@ -159,18 +159,13 @@ qui surcharge le tuner se traite d’abord à la réception.
 
 ### Filtrer avant la démodulation AM
 
-Le récepteur filtre aussi les échantillons I/Q sur le Pi avant de calculer
-l’enveloppe AM et le niveau du squelch. La coupure par défaut est à ±3 kHz
-autour de la porteuse en mode 8,33 kHz et à ±4,5 kHz en mode 25 kHz. Cela
-atténue le bruit et les signaux hors du canal conservé. Le bruit dans la
-bande de la voix peut rester audible. Après la mise à jour, régler de
-nouveau le seuil de squelch si nécessaire.
-
-Pour comparer sur le même canal et avec le même gain, lancer une instance
-avec `--sdr-if-cutoff 0` après avoir arrêté le service qui utilise la clé.
-Une coupure fixe entre 1 500 et 5 000 Hz peut être choisie avec la même
-option. Par exemple, `--sdr-if-cutoff 2500` peut atténuer davantage le
-souffle au prix d’une perte possible de netteté dans la voix.
+Le filtre I/Q avant la démodulation AM est désactivé par défaut. Pour
+le tester, choisir une coupure fixe entre 1 500 et 5 000 Hz avec
+`--sdr-if-cutoff`, par exemple `--sdr-if-cutoff 3000` pour conserver environ
+±3 kHz autour de la porteuse. Le filtre atténue les signaux hors du canal
+conservé. Le niveau du squelch est mesuré avant ce filtre pour conserver le
+même seuil pendant la comparaison. Utiliser `--sdr-if-cutoff 0` pour écouter
+sans ce filtre.
 
 Pour régler le gain ou une autre option au démarrage, ajouter l’option à
 la ligne `ExecStart` du service utilisateur, puis lancer
