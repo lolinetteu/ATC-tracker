@@ -44,7 +44,6 @@ function render() {
   }
   byId("carrier").textContent = "Porteuse " + (state.hz / 1e6).toFixed(6).replace(".", ",") + " MHz";
   byId("spacing").value = state.mode;
-  renderListening(state.listening);
   byId("monitor").setAttribute("aria-pressed", String(state.monitor));
   byId("monitor-state").textContent = state.monitor ? "ON" : "OFF";
   for (const key of ["volume", "squelch"]) {
@@ -53,35 +52,52 @@ function render() {
   }
 }
 
-function renderListening(listening) {
-  const led = byId("squelch-led");
-  led.classList.toggle("lit", listening);
-  led.setAttribute("aria-label", listening ? "Voyant d’écoute allumé" : "Voyant d’écoute éteint");
+const meterFloor = -60;
+
+function renderOutputLevel(level) {
+  const meter = byId("output-level");
+  const rounded = Math.round(level);
+  if (meter.getAttribute("aria-valuenow") === String(rounded)) return;
+  meter.style.setProperty("--level", ((rounded - meterFloor) / -meterFloor) * 100 + "%");
+  meter.setAttribute("aria-valuenow", String(rounded));
+  meter.setAttribute("aria-valuetext", rounded === meterFloor ? "Sous −60 dBFS" : rounded + " dBFS");
 }
 
-async function refreshListening() {
-  const snapshot = state;
-  try {
-    const current = await api("/api/radio");
-    const sameSettings = ["channel", "mode", "squelch", "monitor"]
-      .every((key) => snapshot[key] === current[key]);
-    if (state === snapshot && sameSettings) renderListening(current.listening);
-  } catch {
-    if (state === snapshot) renderListening(false);
-  } finally {
-    setTimeout(refreshListening, 500);
+function startOutputMeter(player) {
+  const samples = new Float32Array(player.analyser.fftSize);
+  let displayed = meterFloor;
+  let previousTime = performance.now();
+
+  function tick(time) {
+    if (webAudio !== player) return;
+    let peak = 0;
+    if (player.context.state === "running") {
+      player.analyser.getFloatTimeDomainData(samples);
+      for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    }
+    const measured = Math.min(0, 20 * Math.log10(peak));
+    const decay = 0.12 * (time - previousTime);
+    displayed = Math.max(meterFloor, measured, displayed - decay);
+    previousTime = time;
+    renderOutputLevel(displayed);
+    player.meterFrame = requestAnimationFrame(tick);
   }
+
+  player.meterFrame = requestAnimationFrame(tick);
 }
 
 function createAudioFilters(context) {
   const input = context.createGain();
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 1024;
+  analyser.connect(context.destination);
   const filters = filterTypes.map((type) => {
     const node = context.createBiquadFilter();
     node.type = type;
     node.Q.value = Math.SQRT1_2;
     return node;
   });
-  return { input, filters };
+  return { input, filters, analyser };
 }
 
 function updateFilterFrequencies() {
@@ -97,10 +113,10 @@ function updateFilterFrequencies() {
 
 function connectAudioFilters() {
   if (!webAudio) return;
-  const { context, input, filters } = webAudio;
+  const { input, filters, analyser } = webAudio;
   const chain = [input, ...filters.filter((node) => byId(node.type + "-enabled").checked)];
   for (const node of [input, ...filters]) node.disconnect();
-  chain.forEach((node, index) => node.connect(chain[index + 1] || context.destination));
+  chain.forEach((node, index) => node.connect(chain[index + 1] || analyser));
 }
 
 function stopWebAudio() {
@@ -108,6 +124,9 @@ function stopWebAudio() {
   webAudio = undefined;
   byId("web-audio").setAttribute("aria-pressed", "false");
   player.controller.abort();
+  cancelAnimationFrame(player.meterFrame);
+  renderOutputLevel(meterFloor);
+  byId("output-level").setAttribute("aria-valuetext", "Silence");
   player.context.close().catch(() => {});
 }
 
@@ -184,6 +203,8 @@ async function toggleWebAudio() {
     byId("error").hidden = true;
     byId("web-audio").setAttribute("aria-pressed", "true");
     await player.context.resume();
+    if (webAudio !== player) return;
+    startOutputMeter(player);
     await playWebAudio(player);
   } catch (error) {
     if (player && webAudio !== player) return;
@@ -409,7 +430,6 @@ async function start() {
     byId("noise-strength").oninput = (event) => {
       byId("noise-value").textContent = event.target.value + " %";
     };
-    setTimeout(refreshListening, 500);
   } catch (error) {
     report(error);
   }

@@ -72,7 +72,14 @@
         <div><label for="squelch">Squelch <output id="squelch-value"></output></label><input id="squelch" type="range" min="0" max="100"></div>
       </div>
       <div class="audio-controls">
-        <span id="squelch-led" class="led" role="img" aria-label="Voyant d’écoute"></span>
+        <div class="output-meter">
+          <div id="output-level-label">Niveau de sortie</div>
+          <div id="output-level" class="meter-track" role="meter" aria-labelledby="output-level-label"
+               aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" aria-valuetext="Silence"></div>
+          <div class="meter-scale" aria-hidden="true">
+            <span>−60</span><span>−45</span><span>−30</span><span>−15</span><span>0 dBFS</span>
+          </div>
+        </div>
         <button id="web-audio" type="button" aria-pressed="false" hidden>Son sur cette page</button>
         <button id="monitor" type="button" aria-pressed="false">Écoute forcée <span id="monitor-state" aria-hidden="true">OFF</span></button>
       </div>

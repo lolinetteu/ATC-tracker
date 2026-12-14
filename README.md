@@ -81,9 +81,10 @@ la mise à jour.
   réinitialisés à son redémarrage.
 - Lancer un balayage autour de la porteuse courante. Il utilise l’espacement et
   le seuil de squelch sélectionnés. Cliquer sur un résultat l’accorde.
-- Le voyant vert s’allume quand le signal du canal courant atteint le seuil
-  de squelch ou quand **Écoute forcée** est activée. Le balayage utilise
-  le seuil réglé.
+- Le vumètre indique le niveau audio de crête joué dans la page, après
+  les filtres d’écoute, sur une échelle de −60 à 0 dBFS. Il retombe
+  lorsque le squelch coupe le son. **Écoute forcée** ouvre l’écoute,
+  tandis que le balayage continue d’utiliser le seuil réglé.
 
 ## Noms de canaux
 
