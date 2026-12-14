@@ -158,16 +158,6 @@ Le réglage agit sur le son de la page, après la réception. Il est adapté au
 souffle relativement stable. Un brouillage de fréquence voisine ou un signal
 qui surcharge le tuner se traite d’abord à la réception.
 
-### Filtrer avant la démodulation AM
-
-Le filtre I/Q avant la démodulation AM est désactivé par défaut. Pour
-le tester, choisir une coupure fixe entre 1 500 et 5 000 Hz avec
-`--sdr-if-cutoff`, par exemple `--sdr-if-cutoff 3000` pour conserver environ
-±3 kHz autour de la porteuse. Le filtre atténue les signaux hors du canal
-conservé. Le niveau du squelch est mesuré avant ce filtre pour conserver le
-même seuil pendant la comparaison. Utiliser `--sdr-if-cutoff 0` pour écouter
-sans ce filtre.
-
 Pour régler le gain ou une autre option au démarrage, ajouter l’option à
 la ligne `ExecStart` du service utilisateur, puis lancer
 `systemctl --user daemon-reload` et

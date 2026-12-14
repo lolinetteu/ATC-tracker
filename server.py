@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sqlite3
+import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from math import isfinite
 from pathlib import Path
@@ -134,8 +135,7 @@ def main():
     parser.add_argument("--sdr-device", default="0")
     parser.add_argument("--sdr-gain", type=float)
     parser.add_argument("--sdr-ppm", type=int, default=0)
-    parser.add_argument("--sdr-if-cutoff", type=int, default=0,
-                        help="Coupure en Hz de chaque côté de la porteuse (désactivée par défaut).")
+    parser.add_argument("--sdr-if-cutoff", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--sdr-audio-device", help="Périphérique ALSA, par exemple default.")
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     parser.add_argument("--favorites-db", type=Path,
@@ -143,8 +143,8 @@ def main():
     args = parser.parse_args()
     if args.sdr_gain is not None and not isfinite(args.sdr_gain):
         parser.error("--sdr-gain doit être une valeur finie en dB.")
-    if args.sdr_if_cutoff != 0 and not 1500 <= args.sdr_if_cutoff <= 5000:
-        parser.error("--sdr-if-cutoff doit valoir 0 ou être compris entre 1500 et 5000 Hz.")
+    if args.sdr_if_cutoff:
+        print("Option --sdr-if-cutoff ignorée : le filtre I/Q a été retiré.", file=sys.stderr)
     valid_keys = {str(channel) for channel in ALL_CHANNELS}
     try:
         names = json.loads(args.catalogue.read_text(encoding="utf-8"))
@@ -163,7 +163,7 @@ def main():
     with HTTPServer((args.host, args.port), Handler) as server:
         try:
             receiver = RtlReceiver(args.sdr_device, args.sdr_gain, args.sdr_ppm,
-                                   args.sdr_audio_device, args.sdr_if_cutoff)
+                                   args.sdr_audio_device)
         except ReceiverError as error:
             parser.exit(1, str(error) + "\n")
         try:
