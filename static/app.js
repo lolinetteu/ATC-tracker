@@ -232,13 +232,32 @@ function stationDetails(names) {
   return details;
 }
 
-function saveFavorites(updated) {
+async function changeFavorites(change) {
+  favorites = await api("/api/favorites", change);
+  renderFavorites();
+}
+
+async function loadFavorites() {
+  favorites = await api("/api/favorites");
+  let saved;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(updated));
-    favorites = updated;
-    renderFavorites();
+    saved = JSON.parse(localStorage.getItem(storageKey) || "null");
   } catch {
-    report(new Error("Le navigateur ne permet pas d’enregistrer les favoris."));
+    return;
+  }
+  if (!Array.isArray(saved)) return;
+  const legacy = saved.filter((item) => item && grids[item.mode]?.includes(item.channel) &&
+    typeof item.mode === "number" && typeof item.name === "string" && item.name.trim());
+  if (legacy.length) {
+    await changeFavorites({
+      action: "import",
+      favorites: legacy.map((item) => ({ ...item, name: Array.from(item.name.trim()).slice(0, 160).join("") }))
+    });
+  }
+  try {
+    localStorage.removeItem(storageKey);
+  } catch {
+    // L’import reste idempotent si le navigateur conserve sa copie.
   }
 }
 
@@ -251,7 +270,9 @@ function renderFavorites() {
     const label = frequency(favorite.channel) + " · " + favorite.name;
     item.append(
       button(label, () => tune(favorite.channel, favorite.mode)),
-      button("Retirer", () => saveFavorites(favorites.filter((entry) => entry !== favorite)), "Retirer " + label)
+      button("Retirer", () => enqueue(() => changeFavorites({
+        action: "remove", channel: favorite.channel
+      })), "Retirer " + label)
     );
     list.append(item);
   }
@@ -315,9 +336,9 @@ function bind() {
     event.preventDefault();
     const field = byId("nickname");
     const name = field.value.trim();
-    enqueue(() => {
+    enqueue(async () => {
       const favorite = { channel: state.channel, mode: state.mode, name: name || state.name || "Sans nom" };
-      saveFavorites([...favorites.filter((item) => item.channel !== favorite.channel), favorite]);
+      await changeFavorites({ action: "save", favorite });
       field.value = "";
     });
   };
@@ -357,12 +378,9 @@ async function start() {
   try {
     [grids, state] = await Promise.all([api("/api/channels"), api("/api/radio")]);
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      if (Array.isArray(saved)) {
-        favorites = saved.filter((item) => item && grids[item.mode]?.includes(item.channel) && typeof item.name === "string");
-      }
-    } catch {
-      report(new Error("Les favoris enregistrés sont illisibles."));
+      await loadFavorites();
+    } catch (error) {
+      report(error);
     }
     render();
     renderFavorites();

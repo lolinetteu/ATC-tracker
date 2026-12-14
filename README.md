@@ -70,8 +70,15 @@ la mise à jour.
 
 - Accorder via le curseur, les boutons ou la saisie directe. L’espacement
   sélectionne une grille de canaux et démarre à 8,33 kHz. Le grand saut est réglable en nombre de canaux.
-- Enregistrer les favoris dans le navigateur. Les réglages radio sont partagés
-  pendant l’exécution du serveur et réinitialisés à son redémarrage.
+- Les favoris sont partagés entre les navigateurs et stockés sur le Pi dans
+  `~/.local/share/atc-tracker/favorites.sqlite3` (ou sous `XDG_DATA_HOME`).
+  Ce fichier est hors du dossier de l’application et survit aux mises à jour.
+  `--favorites-db` permet de choisir un autre emplacement.
+- Pour importer les anciens favoris, rouvrir l’application depuis le même
+  navigateur, avec la même adresse et le même port qu’avant la mise à jour.
+  Les entrées déjà présentes sur le Pi gardent leur nom.
+- Les autres réglages radio sont partagés pendant l’exécution du serveur et
+  réinitialisés à son redémarrage.
 - Lancer un balayage autour de la porteuse courante. Il utilise l’espacement et
   le seuil de squelch sélectionnés. Cliquer sur un résultat l’accorde.
 - Le voyant vert s’allume quand le signal du canal courant atteint le seuil

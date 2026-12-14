@@ -2,10 +2,13 @@
 
 import argparse
 import json
+import os
+import sqlite3
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from favorites import Favorites
 from radio import ALL_CHANNELS, CHANNELS, Radio
 
 from rtl_receiver import ReceiverError, RtlReceiver
@@ -50,6 +53,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.json({"error": str(error)}, 503)
         elif url.path == "/api/channels":
             self.json(CHANNELS)
+        elif url.path == "/api/favorites":
+            try:
+                self.json(self.server.favorites.list())
+            except sqlite3.Error:
+                self.json({"error": "Impossible de lire les favoris sur le Pi."}, 503)
         elif url.path == "/api/audio":
             self.send_audio(url.query)
         elif url.path == "/api/scan":
@@ -84,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
         ))
 
     def do_POST(self):
-        if self.path != "/api/radio":
+        if self.path not in ("/api/radio", "/api/favorites"):
             self.json({"error": "Page introuvable."}, 404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -92,17 +100,23 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 2048:
+            limit = 2048 if self.path == "/api/radio" else 4 * 1024 * 1024
+            if not 0 < length <= limit:
                 raise ValueError("Taille de requête invalide.")
             try:
                 changes = json.loads(self.rfile.read(length))
             except (UnicodeError, json.JSONDecodeError):
                 raise ValueError("Corps JSON invalide.") from None
-            self.json(self.server.radio.configure(changes))
+            if self.path == "/api/radio":
+                self.json(self.server.radio.configure(changes))
+            else:
+                self.json(self.server.favorites.update(changes))
         except ValueError as error:
             self.json({"error": str(error)}, 400)
         except ReceiverError as error:
             self.json({"error": str(error)}, 503)
+        except sqlite3.Error:
+            self.json({"error": "Impossible d’enregistrer les favoris sur le Pi."}, 503)
 
     def setup(self):
         super().setup()
@@ -119,6 +133,9 @@ def main():
     parser.add_argument("--sdr-gain", type=float)
     parser.add_argument("--sdr-ppm", type=int, default=0)
     parser.add_argument("--sdr-audio-device", help="Périphérique ALSA, par exemple default.")
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    parser.add_argument("--favorites-db", type=Path,
+                        default=data_home / "atc-tracker" / "favorites.sqlite3")
     args = parser.parse_args()
     valid_keys = {str(channel) for channel in ALL_CHANNELS}
     try:
@@ -142,15 +159,18 @@ def main():
         except ReceiverError as error:
             parser.exit(1, str(error) + "\n")
         try:
+            server.favorites = Favorites(args.favorites_db.expanduser())
             server.radio = Radio(receiver, names)
             print("ATC-tracker disponible sur le port {}".format(args.port), flush=True)
             server.serve_forever()
-        except ReceiverError as error:
+        except (ReceiverError, OSError, sqlite3.Error) as error:
             parser.exit(1, str(error) + "\n")
         except KeyboardInterrupt:
             pass
         finally:
             receiver.close()
+            if hasattr(server, "favorites"):
+                server.favorites.close()
 
 
 if __name__ == "__main__":
