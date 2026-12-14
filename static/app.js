@@ -103,40 +103,12 @@ function connectAudioFilters() {
   chain.forEach((node, index) => node.connect(chain[index + 1] || context.destination));
 }
 
-function requestPlaybackSession() {
-  const session = navigator.audioSession;
-  if (!session) return;
-  try {
-    const previousType = session.type;
-    session.type = "playback";
-    return previousType;
-  } catch {
-    // Certains navigateurs choisissent eux-mêmes la sortie audio.
-  }
-}
-
-function renderWebAudio() {
-  const button = byId("web-audio");
-  const playing = webAudio?.context?.state === "running";
-  button.textContent = webAudio && !playing ? "Reprendre le son" : "Son sur cette page";
-  button.setAttribute("aria-pressed", String(playing));
-}
-
 function stopWebAudio() {
   const player = webAudio;
   webAudio = undefined;
-  renderWebAudio();
+  byId("web-audio").setAttribute("aria-pressed", "false");
   player.controller.abort();
-  if (player.context && player.context.state !== "closed") {
-    player.context.close().catch(() => {});
-  }
-  if (player.previousSessionType !== undefined) {
-    try {
-      navigator.audioSession.type = player.previousSessionType;
-    } catch {
-      // La session peut avoir été fermée par le navigateur.
-    }
-  }
+  player.context.close().catch(() => {});
 }
 
 async function playWebAudio(player) {
@@ -181,16 +153,7 @@ async function playWebAudio(player) {
 
 async function toggleWebAudio() {
   if (webAudio) {
-    if (webAudio.context.state === "running") {
-      stopWebAudio();
-    } else {
-      byId("error").hidden = true;
-      try {
-        await webAudio.context.resume();
-      } catch {
-        report(new Error("Le navigateur n’a pas repris le son."));
-      }
-    }
+    stopWebAudio();
     return;
   }
   const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -200,21 +163,15 @@ async function toggleWebAudio() {
   }
   let player;
   try {
-    player = { controller: new AbortController(), previousSessionType: requestPlaybackSession() };
-    webAudio = player;
     const context = new AudioContext();
-    player.context = context;
-    context.addEventListener("statechange", () => {
-      if (webAudio === player) renderWebAudio();
-    });
+    player = { context, controller: new AbortController() };
+    webAudio = player;
     Object.assign(player, createAudioFilters(context));
     updateFilterFrequencies();
     connectAudioFilters();
     byId("error").hidden = true;
-    const resumed = context.resume();
-    renderWebAudio();
-    await resumed;
-    if (webAudio === player) renderWebAudio();
+    byId("web-audio").setAttribute("aria-pressed", "true");
+    await player.context.resume();
     await playWebAudio(player);
   } catch (error) {
     if (player && webAudio !== player) return;
