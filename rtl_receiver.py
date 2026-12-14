@@ -6,7 +6,7 @@ import subprocess
 import sys
 from array import array
 from collections import deque
-from math import hypot, isfinite, log10
+from math import cos, hypot, isfinite, log10, pi, sin
 from threading import Event, Lock, Thread
 
 
@@ -37,10 +37,38 @@ def spectrum_levels(output, carriers, spacing):
     ]
 
 
+class IQLowPass:
+    """Passe-bas Butterworth d’ordre 4 sur le canal complexe centré à 0 Hz."""
+
+    def __init__(self, rate, cutoff):
+        omega = 2 * pi * cutoff / rate
+        cosine = cos(omega)
+        self.sections = []
+        # Les deux facteurs Q donnent ensemble une réponse Butterworth.
+        for q in (0.5411961, 1.3065630):
+            alpha = sin(omega) / (2 * q)
+            a0 = 1 + alpha
+            b0 = (1 - cosine) / (2 * a0)
+            self.sections.append((b0, 2 * b0, -2 * cosine / a0, (1 - alpha) / a0))
+        self.state = [(0j, 0j), (0j, 0j)]
+
+    def envelope(self, iq):
+        samples = list(map(complex, iq[::2], iq[1::2]))
+        for section, (b0, b1, a1, a2) in enumerate(self.sections):
+            z1, z2 = self.state[section]
+            for index, value in enumerate(samples):
+                filtered = b0 * value + z1
+                z1 = b1 * value - a1 * filtered + z2
+                z2 = b0 * value - a2 * filtered
+                samples[index] = filtered
+            self.state[section] = z1, z2
+        return list(map(abs, samples))
+
+
 class RtlReceiver:
     kind = "rtl-sdr"
 
-    def __init__(self, device, gain, ppm, audio_device):
+    def __init__(self, device, gain, ppm, audio_device, if_cutoff=None):
         for command in ("rtl_fm", "rtl_power") + (("aplay",) if audio_device else ()):
             if not shutil.which(command):
                 raise ReceiverError("Commande introuvable : " + command)
@@ -48,6 +76,7 @@ class RtlReceiver:
         if gain is not None:
             self.options.extend(["-g", str(gain)])
         self.audio_device = audio_device
+        self.if_cutoff = if_cutoff
         self.volume = 60
         self.squelch = 35
         self.level = 0
@@ -96,6 +125,10 @@ class RtlReceiver:
 
     def start(self, carrier, spacing_hz):
         rate = 12000 if spacing_hz == 8333 else 24000
+        cutoff = self.if_cutoff
+        if cutoff is None:
+            cutoff = 3000 if spacing_hz == 8333 else 4500
+        channel_filter = IQLowPass(rate, cutoff) if cutoff else None
         self.level = 0
         with self.audio_lock:
             self.audio_blocks.clear()
@@ -114,7 +147,7 @@ class RtlReceiver:
                  "-F", "9", "-s", str(rate), "-"],
                 stdout=subprocess.PIPE,
             )
-            self.worker = Thread(target=self.receive, args=(ready,), daemon=True)
+            self.worker = Thread(target=self.receive, args=(ready, channel_filter), daemon=True)
             self.worker.start()
             if ready.wait(timeout=4) and self.healthy():
                 return
@@ -129,7 +162,7 @@ class RtlReceiver:
                 and self.worker is not None and self.worker.is_alive()
                 and (self.player is None or self.player.poll() is None))
 
-    def receive(self, ready):
+    def receive(self, ready, channel_filter):
         dc = 0.0
         try:
             while True:
@@ -137,7 +170,10 @@ class RtlReceiver:
                 if len(block) != 4096:
                     return
                 iq = array("h", block)  # rtl_fm émet dans l’ordre natif du Pi.
-                envelope = [hypot(i, q) for i, q in zip(iq[::2], iq[1::2])]
+                if channel_filter is None:
+                    envelope = list(map(hypot, iq[::2], iq[1::2]))
+                else:
+                    envelope = channel_filter.envelope(iq)
                 mean = sum(envelope) / len(envelope)
                 db = 20 * log10(max(mean, 0.01) / 128)
                 self.level = relative_level(db, -42, -8)
