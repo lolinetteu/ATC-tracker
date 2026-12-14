@@ -115,6 +115,12 @@ local sans dépendance de lecture supplémentaire sur le Pi. Pour écouter
 également sur le Pi, ajouter `--sdr-audio-device default`. La commande
 `aplay -L` liste les autres périphériques ALSA disponibles.
 
+Pour comparer avec le son brut, activer ou désactiver indépendamment les
+filtres dans la page. Le passe-haut coupe les graves et démarre à 300 Hz.
+Le passe-bas coupe les aigus et démarre à 2 700 Hz. Les deux coupures
+sont réglables pendant l’écoute et les filtres démarrent désactivés.
+Le filtrage se fait dans le navigateur et s’applique au son de cet onglet.
+
 Une fois le test réussi, ajouter les mêmes options à la ligne `ExecStart`
 du service utilisateur, en conservant le port 3000, puis lancer
 `systemctl --user daemon-reload` et

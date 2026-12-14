@@ -56,3 +56,6 @@ li button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
 #results details { padding: 5px 9px; }
 details li { display: list-item; margin-left: 1.25em; list-style: disc; }
 summary { cursor: pointer; }
+
+#audio-filters { margin: 14px 0 0; min-width: 0; border: 1px solid var(--border); border-radius: 6px; }
+#audio-filters label + label { margin-top: 6px; }

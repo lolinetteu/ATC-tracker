@@ -8,6 +8,7 @@ let state;
 let pending = Promise.resolve();
 let favorites = [];
 let webAudio;
+const filterTypes = ["highpass", "lowpass"];
 
 function report(error) {
   byId("error").textContent = error.message;
@@ -72,6 +73,36 @@ async function refreshListening() {
   }
 }
 
+function createAudioFilters(context) {
+  const input = context.createGain();
+  const filters = filterTypes.map((type) => {
+    const node = context.createBiquadFilter();
+    node.type = type;
+    node.Q.value = Math.SQRT1_2;
+    return node;
+  });
+  return { input, filters };
+}
+
+function updateFilterFrequencies() {
+  filterTypes.forEach((type, index) => {
+    const frequency = Number(byId(type + "-frequency").value);
+    byId(type + "-value").textContent = frequency.toLocaleString("fr-FR") + " Hz";
+    if (webAudio) {
+      const { context, filters } = webAudio;
+      filters[index].frequency.setTargetAtTime(frequency, context.currentTime, 0.02);
+    }
+  });
+}
+
+function connectAudioFilters() {
+  if (!webAudio) return;
+  const { context, input, filters } = webAudio;
+  const chain = [input, ...filters.filter((node) => byId(node.type + "-enabled").checked)];
+  for (const node of [input, ...filters]) node.disconnect();
+  chain.forEach((node, index) => node.connect(chain[index + 1] || context.destination));
+}
+
 function stopWebAudio() {
   const player = webAudio;
   webAudio = undefined;
@@ -98,7 +129,7 @@ async function playWebAudio(player) {
     if (generation !== nextGeneration) {
       if (output) output.disconnect();
       output = context.createGain();
-      output.connect(context.destination);
+      output.connect(player.input);
       generation = nextGeneration;
       nextTime = 0;
     }
@@ -132,8 +163,12 @@ async function toggleWebAudio() {
   }
   let player;
   try {
-    player = { context: new AudioContext(), controller: new AbortController() };
+    const context = new AudioContext();
+    player = { context, controller: new AbortController() };
     webAudio = player;
+    Object.assign(player, createAudioFilters(context));
+    updateFilterFrequencies();
+    connectAudioFilters();
     byId("error").hidden = true;
     byId("web-audio").setAttribute("aria-pressed", "true");
     await player.context.resume();
@@ -337,6 +372,12 @@ async function start() {
       byId("receiver-mode").textContent = "RTL-SDR";
       byId("web-audio").hidden = false;
       byId("web-audio").onclick = toggleWebAudio;
+      byId("audio-filters").hidden = false;
+      for (const type of filterTypes) {
+        byId(type + "-enabled").addEventListener("change", connectAudioFilters);
+        byId(type + "-frequency").addEventListener("input", updateFilterFrequencies);
+      }
+      updateFilterFrequencies();
       setTimeout(refreshListening, 500);
     }
   } catch (error) {

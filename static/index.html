@@ -75,6 +75,21 @@
         <button id="web-audio" type="button" aria-pressed="false" hidden>Son sur cette page</button>
         <button id="monitor" type="button" aria-pressed="false">Écoute forcée <span id="monitor-state" aria-hidden="true">OFF</span></button>
       </div>
+      <fieldset id="audio-filters" hidden>
+        <legend>Filtres audio</legend>
+        <div class="fields">
+          <div>
+            <label><input id="highpass-enabled" type="checkbox"> Passe-haut (coupe les graves)</label>
+            <label for="highpass-frequency">Coupure <output id="highpass-value">300 Hz</output></label>
+            <input id="highpass-frequency" type="range" min="50" max="1500" step="50" value="300">
+          </div>
+          <div>
+            <label><input id="lowpass-enabled" type="checkbox"> Passe-bas (coupe les aigus)</label>
+            <label for="lowpass-frequency">Coupure <output id="lowpass-value">2 700 Hz</output></label>
+            <input id="lowpass-frequency" type="range" min="1600" max="5000" step="100" value="2700">
+          </div>
+        </div>
+      </fieldset>
     </section>
     <div class="columns">
       <section class="panel" aria-labelledby="favorites">
