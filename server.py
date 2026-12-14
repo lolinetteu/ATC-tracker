@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from radio import ALL_CHANNELS, CHANNELS, Radio, SimulatedReceiver
+from radio import ALL_CHANNELS, CHANNELS, Radio
 
 from rtl_receiver import ReceiverError, RtlReceiver
 
@@ -65,9 +65,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_audio(self, query):
         receiver = self.server.radio.receiver
-        if receiver.kind != "rtl-sdr":
-            self.json({"error": "Le mode simulation ne produit pas d’audio."}, 404)
-            return
         try:
             values = parse_qs(query).get("after")
             sequence = int(values[0]) if values else None
@@ -117,7 +114,7 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3000)
     parser.add_argument("--catalogue", type=Path, default=ROOT / "canaux-france.json")
-    parser.add_argument("--receiver", choices=("simulation", "rtl-sdr"), default="simulation")
+    parser.add_argument("--receiver", choices=("rtl-sdr",), help=argparse.SUPPRESS)
     parser.add_argument("--sdr-device", default="0")
     parser.add_argument("--sdr-gain", type=float)
     parser.add_argument("--sdr-ppm", type=int, default=0)
@@ -140,9 +137,8 @@ def main():
         parser.error(str(error))
     with HTTPServer((args.host, args.port), Handler) as server:
         try:
-            receiver = (RtlReceiver(args.sdr_device, args.sdr_gain, args.sdr_ppm,
-                                    args.sdr_audio_device)
-                        if args.receiver == "rtl-sdr" else SimulatedReceiver())
+            receiver = RtlReceiver(args.sdr_device, args.sdr_gain, args.sdr_ppm,
+                                   args.sdr_audio_device)
         except ReceiverError as error:
             parser.exit(1, str(error) + "\n")
         try:

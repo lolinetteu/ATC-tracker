@@ -368,18 +368,15 @@ async function start() {
     renderFavorites();
     bind();
     controls.forEach((control) => { control.disabled = false; });
-    if (state.receiver === "rtl-sdr") {
-      byId("receiver-mode").textContent = "RTL-SDR";
-      byId("web-audio").hidden = false;
-      byId("web-audio").onclick = toggleWebAudio;
-      byId("audio-filters").hidden = false;
-      for (const type of filterTypes) {
-        byId(type + "-enabled").addEventListener("change", connectAudioFilters);
-        byId(type + "-frequency").addEventListener("input", updateFilterFrequencies);
-      }
-      updateFilterFrequencies();
-      setTimeout(refreshListening, 500);
+    byId("web-audio").hidden = false;
+    byId("web-audio").onclick = toggleWebAudio;
+    byId("audio-filters").hidden = false;
+    for (const type of filterTypes) {
+      byId(type + "-enabled").addEventListener("change", connectAudioFilters);
+      byId(type + "-frequency").addEventListener("input", updateFilterFrequencies);
     }
+    updateFilterFrequencies();
+    setTimeout(refreshListening, 500);
   } catch (error) {
     report(error);
   }

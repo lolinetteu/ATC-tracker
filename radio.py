@@ -1,4 +1,4 @@
-"""Logique des canaux et simulateur, indépendants du récepteur physique."""
+"""Logique des canaux et des réglages de réception."""
 
 from bisect import bisect_left, bisect_right
 
@@ -23,33 +23,6 @@ def nearest(channel, mode):
     if index and channel - channels[index - 1] <= channels[index] - channel:
         index -= 1
     return channels[index]
-
-
-class SimulatedReceiver:
-    """Surface que le futur adaptateur devra implémenter."""
-
-    kind = "simulation"
-
-    def close(self):
-        pass
-
-    def scan(self, carriers, spacing_hz):
-        return [self.measure(carrier, spacing_hz) for carrier in carriers]
-
-    def tune(self, carrier, spacing_hz):
-        pass
-
-    def set_volume(self, value):
-        pass
-
-    def set_squelch(self, value):
-        pass
-
-    def measure(self, carrier, spacing_hz):
-        """Mesure simulée de 0 à 100, sans changer l'accord courant."""
-        signals = {118000000: 74, 118025000: 48, 118050000: 91,
-                   118075000: 24, 118108333: 65}
-        return signals.get(carrier, 0)
 
 
 class Radio:

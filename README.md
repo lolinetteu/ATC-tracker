@@ -1,12 +1,13 @@
 # ATC-tracker
 
 Interface web en français et API locale pour un Raspberry Pi 1 modèle B. Le serveur
-utilise la bibliothèque standard de Python et sert des fichiers statiques. Il
-n’y a ni dépendance à installer, ni compilation du front, ni service distant.
+utilise la bibliothèque standard de Python et sert des fichiers statiques. Le
+projet utilise les outils `rtl-sdr` du Pi et ne nécessite aucune compilation du front.
 
 ## Démarrer
 
-Avec Python 3.7 ou plus récent sur le Pi, depuis le dossier du projet :
+Brancher la clé RTL-SDR et installer le paquet `rtl-sdr`. Puis, avec Python
+3.7 ou plus récent, lancer depuis le dossier du projet :
 
 ```sh
 python3 server.py --host 0.0.0.0 --port 3000
@@ -33,7 +34,7 @@ systemctl --user enable --now atc-tracker.service
 systemctl --user status atc-tracker.service --no-pager
 ```
 
-Le service tourne sous ce compte sur le port 3000. Le maintien de la session
+Le service ouvre la clé RTL-SDR sous ce compte et écoute sur le port 3000. Le maintien de la session
 systemd utilisateur permet de lancer le service au démarrage du Pi et de le
 laisser tourner après la déconnexion SSH. Ouvrir
 `http://NOM_DU_PI.local:3000` depuis le réseau local de confiance.
@@ -50,8 +51,6 @@ avec `journalctl --user -u atc-tracker.service`.
   pendant l’exécution du serveur et réinitialisés à son redémarrage.
 - Lancer un balayage autour de la porteuse courante. Il utilise l’espacement et
   le seuil de squelch sélectionnés. Cliquer sur un résultat l’accorde.
-- À 118,005 MHz, lancer un balayage de 100 kHz pour voir plusieurs
-  résultats simulés avec les réglages par défaut.
 - Le voyant vert s’allume quand le signal du canal courant atteint le seuil
   de squelch ou quand **Écoute forcée** est activée. Le balayage utilise
   le seuil réglé.
@@ -67,14 +66,13 @@ entrées peuvent être anciennes. Pour une référence opérationnelle,
 consulter les [publications du SIA](https://www.sia.aviation-civile.gouv.fr/).
 
 Si plusieurs entrées partagent un canal, l’interface les affiche comme
-stations possibles. Le mode simulation mesure des signaux fictifs.
+stations possibles.
 
 Pour utiliser un autre catalogue, démarrer avec
 `--catalogue chemin/vers/canaux.json`. Le fichier associe un désignateur en
 millièmes de MHz (par exemple `"118005"`) à une liste de noms ou à un seul
 nom. Les désignateurs 118,000 et 118,005 ont la même porteuse et chacun sa
-propre clé. Le catalogue fictif reste disponible avec
-`--catalogue canaux-demo.json`.
+propre clé.
 
 Pour mettre à jour le catalogue France, télécharger `airports.csv` et
 `airport-frequencies.csv` depuis OurAirports, puis lancer :
@@ -86,33 +84,23 @@ python3 scripts/import_catalogue.py airports.csv airport-frequencies.csv > canau
 ## Réception avec la clé Nooelec RTL-SDR
 
 Le backend prend en charge les clés RTL2832U compatibles avec `rtl-sdr`,
-dont le modèle Nooelec à tuner R820T2 indiqué pour ce projet. Le mode
-simulation reste le mode par défaut. Sur le Pi, installer les outils puis
-brancher la clé et son antenne VHF :
+dont le modèle Nooelec à tuner R820T2. Sur le Pi, brancher la clé et son
+antenne VHF, puis vérifier que le périphérique s’ouvre sous le compte habituel :
 
 ```sh
-sudo apt install rtl-sdr alsa-utils
-rtl_test -t
+sudo apt install rtl-sdr
+rtl_test -s 1024000
 ```
 
-Vérifier que `rtl_test` ouvre la clé sous le compte habituel. Le test
-peut afficher « No E4000 tuner found » après avoir identifié un tuner R820T.
-Pour un échec d’accès USB, vérifier les règles udev du paquet, le pilote
-DVB qui peut réclamer la clé et le journal avant de relancer. Fermer tout
-autre programme qui utilise la clé.
+Arrêter `rtl_test` avec Ctrl+C pour libérer la clé avant de lancer
+ATC-tracker. Pour un échec d’accès USB, vérifier les règles udev du paquet,
+le pilote DVB et le journal. Fermer tout autre programme qui utilise la clé.
 
-Pour tester sur le port 3001 pendant que le service de simulation tourne :
-
-```sh
-cd ~/ATC-tracker
-python3 server.py --host 0.0.0.0 --port 3001 --receiver rtl-sdr
-```
-
-Ouvrir `http://rasploli.local:3001` et cliquer sur **Son sur cette page**.
+Ouvrir `http://rasploli.local:3000` et cliquer sur **Son sur cette page**.
 Un deuxième clic coupe le son dans ce navigateur. Le volume et le squelch
 s’appliquent au flux du canal courant. Le flux mono fonctionne sur le réseau
 local sans dépendance de lecture supplémentaire sur le Pi. Pour écouter
-également sur le Pi, ajouter `--sdr-audio-device default`. La commande
+également sur le Pi, installer `alsa-utils` et ajouter `--sdr-audio-device default`. La commande
 `aplay -L` liste les autres périphériques ALSA disponibles.
 
 Pour comparer avec le son brut, activer ou désactiver indépendamment les
@@ -121,11 +109,10 @@ Le passe-bas coupe les aigus et démarre à 2 700 Hz. Les deux coupures
 sont réglables pendant l’écoute et les filtres démarrent désactivés.
 Le filtrage se fait dans le navigateur et s’applique au son de cet onglet.
 
-Une fois le test réussi, ajouter les mêmes options à la ligne `ExecStart`
-du service utilisateur, en conservant le port 3000, puis lancer
+Pour régler le gain ou une autre option au démarrage, ajouter l’option à
+la ligne `ExecStart` du service utilisateur, puis lancer
 `systemctl --user daemon-reload` et
-`systemctl --user restart atc-tracker.service`. Arrêter le test sur le port
-3001 avant le redémarrage pour libérer la clé.
+`systemctl --user restart atc-tracker.service`.
 
 Le tuner reçoit la porteuse correspondant au canal sélectionné. Les réglages
 `--sdr-gain` (dB), `--sdr-ppm` (correction en ppm) et `--sdr-device` (index ou
