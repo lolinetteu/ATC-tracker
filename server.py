@@ -135,6 +135,8 @@ def main():
     parser.add_argument("--sdr-device", default="0")
     parser.add_argument("--sdr-gain", type=float)
     parser.add_argument("--sdr-ppm", type=int, default=0)
+    parser.add_argument("--sdr-low-cpu", action="store_true",
+                        help="Utiliser la décimation simple de rtl_fm.")
     parser.add_argument("--sdr-if-cutoff", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--sdr-audio-device", help="Périphérique ALSA, par exemple default.")
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
@@ -163,7 +165,7 @@ def main():
     with HTTPServer((args.host, args.port), Handler) as server:
         try:
             receiver = RtlReceiver(args.sdr_device, args.sdr_gain, args.sdr_ppm,
-                                   args.sdr_audio_device)
+                                   args.sdr_audio_device, low_cpu=args.sdr_low_cpu)
         except ReceiverError as error:
             parser.exit(1, str(error) + "\n")
         try:

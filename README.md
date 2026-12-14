@@ -158,6 +158,25 @@ Le réglage agit sur le son de la page, après la réception. Il est adapté au
 souffle relativement stable. Un brouillage de fréquence voisine ou un signal
 qui surcharge le tuner se traite d’abord à la réception.
 
+### Réduire la charge sur un Pi 1
+
+Si le processus `rtl_fm` sature le CPU en écoute, arrêter le service
+utilisateur avant d’essayer cette commande. Elle utilise la décimation
+simple de `rtl_fm`, avec un débit USB d’environ 1,008 Méch/s pour les deux
+espacements au lieu de 1,536 Méch/s avec le filtre de décimation `-F 9`
+sur la version amont de l’outil.
+
+```sh
+systemctl --user stop atc-tracker.service
+cd ~/ATC-tracker
+python3 server.py --host 0.0.0.0 --port 3000 --sdr-low-cpu
+```
+
+Comparer sur le même canal et au même gain. Le mode allégé peut modifier la
+réjection des signaux voisins. Si le compromis convient, ajouter
+`--sdr-low-cpu` à la commande du service. Le réglage s’applique à l’écoute
+continue. Le balayage utilise `rtl_power`.
+
 Pour régler le gain ou une autre option au démarrage, ajouter l’option à
 la ligne `ExecStart` du service utilisateur, puis lancer
 `systemctl --user daemon-reload` et

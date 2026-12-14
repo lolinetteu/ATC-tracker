@@ -45,13 +45,14 @@ class RtlReceiver:
         37.2, 38.6, 40.2, 42.1, 43.4, 43.9, 44.5, 48.0, 49.6,
     )
 
-    def __init__(self, device, gain, ppm, audio_device):
+    def __init__(self, device, gain, ppm, audio_device, low_cpu=False):
         for command in ("rtl_fm", "rtl_power") + (("aplay",) if audio_device else ()):
             if not shutil.which(command):
                 raise ReceiverError("Commande introuvable : " + command)
         self.options = ["-d", device, "-p", str(ppm)]
         self.initial_gain = gain
         self.audio_device = audio_device
+        self.low_cpu = low_cpu
         self.volume = 60
         self.squelch = 35
         self.level = 0
@@ -106,6 +107,12 @@ class RtlReceiver:
 
     def start(self, carrier, spacing_hz, gain):
         rate = 12000 if spacing_hz == 8333 else 24000
+        decimation = ["-F", "9"]
+        input_scale = 1
+        if self.low_cpu:
+            decimation = []
+            # Sans -F, rtl_fm somme les échantillons de chaque bloc de décimation.
+            input_scale = 1_000_000 // rate + 1
         self.level = 0
         with self.audio_lock:
             self.audio_blocks.clear()
@@ -121,10 +128,10 @@ class RtlReceiver:
                 )
             self.capture = subprocess.Popen(
                 ["rtl_fm", *self.tuner_options(gain), "-f", str(carrier), "-M", "raw",
-                 "-F", "9", "-s", str(rate), "-"],
+                 *decimation, "-s", str(rate), "-"],
                 stdout=subprocess.PIPE,
             )
-            self.worker = Thread(target=self.receive, args=(ready,), daemon=True)
+            self.worker = Thread(target=self.receive, args=(ready, input_scale), daemon=True)
             self.worker.start()
             if ready.wait(timeout=4) and self.healthy():
                 return
@@ -139,7 +146,7 @@ class RtlReceiver:
                 and self.worker is not None and self.worker.is_alive()
                 and (self.player is None or self.player.poll() is None))
 
-    def receive(self, ready):
+    def receive(self, ready, input_scale):
         dc = 0.0
         try:
             while True:
@@ -148,18 +155,28 @@ class RtlReceiver:
                     return
                 iq = array("h", block)  # rtl_fm émet dans l’ordre natif du Pi.
                 envelope = list(map(hypot, iq[::2], iq[1::2]))
-                mean = sum(envelope) / len(envelope)
+                mean = sum(envelope) / (len(envelope) * input_scale)
                 db = 20 * log10(max(mean, 0.01) / 128)
                 self.level = relative_level(db, -42, -8)
-                volume = self.volume * 1.6 if self.level >= self.squelch else 0
-                pcm = array("h")
-                for magnitude in envelope:
-                    dc += 0.03 * (magnitude - dc)
-                    sample = int((magnitude - dc) * volume)
-                    pcm.append(max(-32768, min(32767, sample)))
-                if sys.byteorder == "big":
-                    pcm.byteswap()
-                data = pcm.tobytes()
+                volume = self.volume * 1.6 / input_scale if self.level >= self.squelch else 0
+                if volume:
+                    pcm = array("h")
+                    for magnitude in envelope:
+                        dc += 0.03 * (magnitude - dc)
+                        sample = int((magnitude - dc) * volume)
+                        if sample > 32767:
+                            sample = 32767
+                        elif sample < -32768:
+                            sample = -32768
+                        pcm.append(sample)
+                    if sys.byteorder == "big":
+                        pcm.byteswap()
+                    data = pcm.tobytes()
+                else:
+                    # Continuer à suivre le niveau continu pour éviter un saut à la réouverture.
+                    for magnitude in envelope:
+                        dc += 0.03 * (magnitude - dc)
+                    data = bytes(len(envelope) * 2)
                 with self.audio_lock:
                     self.audio_sequence += 1
                     self.audio_blocks.append((self.audio_sequence, data))
