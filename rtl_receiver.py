@@ -62,7 +62,8 @@ class RtlReceiver:
         self.tuning = None
         self.capture = self.player = self.worker = None
         self.audio_lock = Lock()
-        self.audio_blocks = deque(maxlen=6)
+        # Au moins une seconde d'audio à 24 kHz pour absorber les retards réseau.
+        self.audio_blocks = deque(maxlen=24)
         self.audio_sequence = 0
         self.audio_generation = 0
 
@@ -151,6 +152,8 @@ class RtlReceiver:
 
     def receive(self, ready, input_scale):
         dc = 0.0
+        hold_samples = 0
+        threshold = self.squelch
         try:
             while True:
                 block = self.capture.stdout.read(IQ_BLOCK_BYTES)
@@ -161,7 +164,17 @@ class RtlReceiver:
                 mean = sum(envelope) / (len(envelope) * input_scale)
                 db = 20 * log10(max(mean, 0.01) / 128)
                 self.level = relative_level(db, -42, -8)
-                volume = self.volume * 1.6 / input_scale if self.level >= self.squelch else 0
+                current_threshold = self.squelch
+                if current_threshold != threshold:
+                    threshold = current_threshold
+                    hold_samples = 0
+                if self.level >= threshold:
+                    hold_samples = self.audio_rate // 4
+                    listening = True
+                else:
+                    listening = hold_samples > 0
+                    hold_samples = max(0, hold_samples - len(envelope))
+                volume = self.volume * 1.6 / input_scale if listening else 0
                 if volume:
                     if sys.byteorder == "big":
                         iq.byteswap()

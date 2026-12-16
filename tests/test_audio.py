@@ -52,3 +52,21 @@ class AudioTest(unittest.TestCase):
         self.radio.set_volume(60)
         self.capture()
         self.assertTrue(any(self.radio.audio_since(2, iq=True)[3]))
+
+    def test_squelch_holds_through_short_fades(self):
+        strong = struct.pack("=hh", 100, 0) * 1024
+        weak = struct.pack("=hh", 1, 0) * 1024
+        self.radio.set_squelch(35)
+        for rate in (12000, 24000):
+            with self.subTest(rate=rate):
+                self.radio.audio_rate = rate
+                held_blocks = (rate // 4 + 1023) // 1024
+                first = self.radio.audio_sequence
+                blocks = weak + strong + weak * (held_blocks + 1) + strong
+                self.radio.capture = SimpleNamespace(stdout=io.BytesIO(blocks))
+                self.radio.receive(Event(), 1)
+                iq = self.radio.audio_since(first, iq=True)[3]
+                scales = [struct.unpack_from("<f", iq, offset)[0]
+                          for offset in range(0, len(iq), 4100)]
+                self.assertEqual(list(map(bool, scales)),
+                                 [False] + [True] * (1 + held_blocks) + [False, True])

@@ -136,15 +136,46 @@ function noiseStrength() {
   return byId("noise-enabled").checked ? Number(byId("noise-strength").value) / 100 : 0;
 }
 
-function showNoiseStatus(reducer) {
+function showNoiseStatus(reducer, connectionMessage = "") {
   const status = byId("noise-status");
   let text = "";
-  if (noiseStrength()) {
+  if (connectionMessage) {
+    text = connectionMessage;
+  } else if (noiseStrength()) {
     if (!webAudio) text = "Active « Son sur cette page » pour écouter.";
-    else if (!reducer?.active) text = "En attente de son";
+    else if (!reducer) text = "En attente de son";
+    else if (!reducer.active) text = "Audio coupé par le squelch ou le volume";
     else text = reducer.carrier ? "AM synchrone · porteuse détectée" : "AM classique · recherche de la porteuse";
   }
   if (status.textContent !== text) status.textContent = text;
+}
+
+function delay(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function fetchAudio(query, signal) {
+  const request = new AbortController();
+  const cancel = () => request.abort();
+  signal.addEventListener("abort", cancel, { once: true });
+  const timeout = setTimeout(cancel, 2000);
+  try {
+    const response = await fetch("/api/audio?" + query, { signal: request.signal });
+    if (response.status >= 500) {
+      const { error } = await response.json().catch(() => ({}));
+      return { retry: error || "Le serveur audio est indisponible." };
+    }
+    if (!response.ok) throw new Error((await response.json()).error);
+    return { response, bytes: await response.arrayBuffer() };
+  } catch (error) {
+    if (request.signal.aborted || error instanceof TypeError) {
+      return { retry: "Le flux audio ne répond plus." };
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener("abort", cancel);
+  }
 }
 
 async function playWebAudio(player) {
@@ -154,13 +185,30 @@ async function playWebAudio(player) {
   let nextTime = 0;
   let output;
   let noiseReducer;
+  let retryDelay = 160;
   while (webAudio === player) {
+    if (context.state !== "running" || nextTime - context.currentTime > 0.55) {
+      // Garder les prochains blocs sur le Pi jusqu'à ce qu'ils soient utiles.
+      await delay(100);
+      continue;
+    }
+    const requestStarted = performance.now();
     const strength = noiseStrength();
     const query = new URLSearchParams();
     if (strength) query.set("format", "iq");
     if (sequence !== undefined) query.set("after", sequence);
-    const response = await fetch("/api/audio?" + query, { signal: controller.signal });
-    if (!response.ok) throw new Error((await response.json()).error);
+    const packet = await fetchAudio(query, controller.signal);
+    if (webAudio !== player) return;
+    if (packet.retry) {
+      const message = retryDelay === 1000 ? packet.retry + " Reconnexion…" : "Reconnexion audio…";
+      showNoiseStatus(noiseReducer, message);
+      await delay(retryDelay);
+      retryDelay = Math.min(1000, retryDelay * 2);
+      continue;
+    }
+    if (retryDelay !== 160) showNoiseStatus(noiseReducer);
+    retryDelay = 160;
+    const { response, bytes } = packet;
     if (strength && response.headers.get("X-Audio-Format") !== "iq") {
       throw new Error("Le flux I/Q nécessite la mise à jour du serveur ATC-tracker.");
     }
@@ -168,9 +216,7 @@ async function playWebAudio(player) {
     const previous = sequence;
     sequence = Number(response.headers.get("X-Audio-Sequence"));
     const nextGeneration = response.headers.get("X-Audio-Generation");
-    const bytes = await response.arrayBuffer();
-    if (webAudio !== player) return;
-    if (generation !== nextGeneration) {
+    if (generation !== nextGeneration || sequence < previous) {
       if (output) output.disconnect();
       output = context.createGain();
       output.connect(player.input);
@@ -178,7 +224,7 @@ async function playWebAudio(player) {
       nextTime = 0;
       noiseReducer = undefined;
     }
-    if (bytes.byteLength && nextTime < context.currentTime + 0.5) {
+    if (bytes.byteLength) {
       const samples = new DataView(bytes);
       const blocks = bytes.byteLength / (strength ? IQ_BLOCK_BYTES : 2 * AUDIO_BLOCK_SAMPLES);
       if (!Number.isInteger(blocks)) throw new Error("Bloc audio incomplet.");
@@ -197,14 +243,15 @@ async function playWebAudio(player) {
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(output);
-      if (nextTime < context.currentTime) nextTime = context.currentTime + 0.15;
+      const now = context.currentTime;
+      if (nextTime <= now) {
+        // Une réponse avec assez d'audio permet de reprendre presque aussitôt.
+        nextTime = now + Math.max(0.04, 0.35 - buffer.duration);
+      }
       source.start(nextTime);
       nextTime += buffer.duration;
-    } else if (bytes.byteLength) {
-      // Un bloc écarté ne doit pas être raccordé au recouvrement du bloc précédent.
-      noiseReducer = undefined;
     }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await delay(Math.max(0, 100 - (performance.now() - requestStarted)));
   }
 }
 
