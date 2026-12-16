@@ -245,8 +245,9 @@ async function playWebAudio(player) {
       source.connect(output);
       const now = context.currentTime;
       if (nextTime <= now) {
-        // Une réponse avec assez d'audio permet de reprendre presque aussitôt.
-        nextTime = now + Math.max(0.04, 0.35 - buffer.duration);
+        // Couvrir un cycle de requête (100 ms), un retard réseau de 210 ms
+        // et un bloc de capture (jusqu’à 85 ms) avec une marge de décodage.
+        nextTime = now + Math.max(0.04, 0.43 - buffer.duration);
       }
       source.start(nextTime);
       nextTime += buffer.duration;
