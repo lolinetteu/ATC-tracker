@@ -160,16 +160,22 @@ Le changement de méthode ne ferme jamais le squelch. Une porteuse détectée
 peut aussi être un parasite.
 
 Le traitement atténue les impulsions isolées et privilégie la bande latérale
-la moins perturbée lorsqu’une raie domine sur un seul côté. Un filtre de
-Wiener réduit ensuite le souffle avec une atténuation limitée et progressive.
+la moins perturbée lorsqu’une raie domine sur un seul côté. Après démodulation,
+le filtre de Wiener estime le bruit par bandes d’environ 210 Hz. Pour limiter
+l’atténuation des débuts de mots, il analyse aussi les 21 ms suivantes et
+les fréquences voisines. Quand la porteuse faiblit, il réduit la correction.
 La bande de 210 à 3 100 Hz est privilégiée, avec des transitions douces aux
-extrémités. Le traitement ne peut pas récupérer une voix absente du signal
-ou réparer une saturation du tuner.
+extrémités. Si le tuner sature, diminuer son gain.
+
+Cette adaptation s’inspire des travaux sur [l’anticipation des débuts de
+parole](https://israelcohen.com/wp-content/uploads/2018/05/SPL_Sep2004.pdf)
+et [l’estimation de la présence de parole](https://israelcohen.com/wp-content/uploads/2018/05/sp_Nov2001.pdf),
+ainsi que du [traitement par bandes de SpeexDSP](https://github.com/xiph/speexdsp/blob/master/libspeexdsp/preprocess.c).
 
 Le calcul s’effectue dans chaque navigateur. Avec le filtre actif, le Pi
 transmet les paires I/Q déjà produites par `rtl_fm` au lieu du son mono,
 soit environ 48 ko/s en 8,33 kHz et 96 ko/s en 25 kHz par auditeur,
-hors en-têtes HTTP. Le retard du filtre est d’environ 21 ms. Le mode
+hors en-têtes HTTP. Le retard du filtre est d’environ 43 ms. Le mode
 `--sdr-low-cpu` reste compatible. La sortie locale ALSA reste inchangée.
 
 Pour contrôler le traitement sans matériel, depuis le dossier du projet

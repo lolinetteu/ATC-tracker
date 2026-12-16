@@ -59,7 +59,7 @@ for (const rate of [12000, 24000]) {
     const audio = new Float32Array(clean.length);
     reducer.process(view, audio, 0.65);
     assert.ok(Math.abs(reducer.carrier.omega * rate / (2 * Math.PI) - offset) < 5);
-    assert.ok(quality(clean, audio, reducer.hop) > quality(clean, envelope, 0) + 5);
+    assert.ok(quality(clean, audio, reducer.latency) > quality(clean, envelope, 0) + 5);
     const chunks = new NoiseReducer(rate);
     const result = new Float32Array(clean.length);
     for (let n = 0; n < 16; n += 1) {
@@ -75,7 +75,7 @@ test("Raie sur une seule bande latérale et impulsions", () => {
   const reducer = new NoiseReducer(12000);
   const audio = new Float32Array(clean.length);
   reducer.process(view, audio, 0.65);
-  assert.ok(quality(clean, audio, reducer.hop) > 15);
+  assert.ok(quality(clean, audio, reducer.latency) > 15);
 });
 
 test("Repli sur l'enveloppe sans porteuse proche, puis fermeture du squelch", () => {
@@ -84,8 +84,26 @@ test("Repli sur l'enveloppe sans porteuse proche, puis fermeture du squelch", ()
   const audio = new Float32Array(clean.length);
   reducer.process(view, audio, 1);
   assert.equal(reducer.carrier, null);
-  assert.ok(quality(clean, audio, reducer.hop) > 15);
+  assert.ok(quality(clean, audio, reducer.latency) > 15);
   reducer.process(new DataView(new ArrayBuffer(view.byteLength)), audio, 1);
-  assert.ok(audio.subarray(reducer.hop).every((x) => x === 0));
+  assert.ok(audio.subarray(reducer.latency).every((x) => x === 0));
   assert.equal(reducer.active, false);
 });
+
+for (const rate of [12000, 24000]) {
+  test("Fin de transmission et reprise après une pause à " + rate + " Hz", () => {
+    const { view } = fixture(rate, 80, 120);
+    const input = new Uint8Array(3 * 4100);
+    const tone = new Uint8Array(view.buffer, 0, 4100);
+    input.set(tone);
+    input.set(tone, 2 * 4100);
+    const audio = new Float32Array(3 * 1024);
+    const reducer = new NoiseReducer(rate);
+    reducer.process(new DataView(input.buffer), audio, 0.65);
+    const end = 1024 + reducer.latency;
+    assert.ok(audio.subarray(end - 64, end).some(x => Math.abs(x) > 0.005));
+    assert.ok(audio.subarray(end, 2048).every(x => x === 0));
+    // Le retour du signal doit être identique à un démarrage à froid.
+    assert.deepEqual(audio.slice(2048), audio.slice(0, 1024));
+  });
+}

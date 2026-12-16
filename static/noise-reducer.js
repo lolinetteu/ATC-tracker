@@ -57,6 +57,8 @@ class NoiseReducer {
     // Une trame de 42,7 ms, décalée de 21,3 ms à chaque analyse.
     this.size = rate === 12000 ? 512 : 1024;
     this.hop = this.size / 2;
+    // Une demi-trame de recouvrement et une demi-trame d’anticipation.
+    this.latency = 2 * this.hop;
     this.hz = rate / this.size;
     this.fft = new AudioSpectrum(this.size);
     this.window = Float64Array.from({ length: this.size }, (_, n) =>
@@ -68,6 +70,13 @@ class NoiseReducer {
     this.overlap = new Float64Array(this.hop);
     this.reference = new Float64Array(Math.floor(3200 / this.hz));
     this.noise = new Float64Array(this.hop + 1);
+    this.pendingReal = new Float64Array(this.size);
+    this.pendingImag = new Float64Array(this.size);
+    this.previousRatio = new Float64Array(this.hop + 1);
+    this.pendingRatio = new Float64Array(this.hop + 1);
+    this.nextRatio = new Float64Array(this.hop + 1);
+    this.localRatio = new Float64Array(this.hop + 1);
+    this.confidence = 0;
     this.clean = new Float64Array(this.hop + 1);
     this.gain = new Float64Array(this.hop + 1);
     this.active = false;
@@ -77,9 +86,24 @@ class NoiseReducer {
   // Un bloc réseau contient un facteur float32 puis 1 024 paires I/Q int16 LE.
   process(view, output, strength) {
     const { i, q, hop } = this;
-    let offset = 0;
     for (let block = 0; block < output.length; block += AUDIO_BLOCK_SAMPLES) {
+      let offset = block / AUDIO_BLOCK_SAMPLES * IQ_BLOCK_BYTES;
       const scale = view.getFloat32(offset, true);
+      if (!scale) {
+        output.fill(0, block, block + AUDIO_BLOCK_SAMPLES);
+        if (this.active) {
+          // Terminer les deux demi-trames en attente à la fermeture du squelch.
+          i.copyWithin(0, hop);
+          q.copyWithin(0, hop);
+          i.fill(0, hop);
+          q.fill(0, hop);
+          this.processFrame(output, block, strength, 0, hop);
+          this.nextRatio.fill(0);
+          this.synthesize(output, block + hop, strength);
+          this.reset();
+        }
+        continue;
+      }
       offset += 4;
       for (let start = block; start < block + AUDIO_BLOCK_SAMPLES; start += hop) {
         i.copyWithin(0, hop);
@@ -92,19 +116,21 @@ class NoiseReducer {
           offset += 4;
         }
         if (energy) this.removeImpulses(16 * energy / hop);
-        if (scale || this.active) {
-          this.processFrame(output, start, strength, this.active ? 0 : hop, scale ? this.size : hop);
-        } else {
-          output.fill(0, start, start + hop);
-        }
-        this.active = scale !== 0;
-        if (!this.active) {
-          this.carrier = null;
-          this.overlap.fill(0);
-          this.gain.fill(0);
-        }
+        this.processFrame(output, start, strength, this.active ? 0 : hop, this.size);
+        this.active = true;
       }
     }
+  }
+
+  reset() {
+    this.active = false;
+    this.carrier = null;
+    this.confidence = 0;
+    this.gain.fill(0);
+    this.clean.fill(0);
+    this.overlap.fill(0);
+    this.pendingRatio.fill(0);
+    this.previousRatio.fill(0);
   }
 
   // Remplacer uniquement les impulsions isolées dépassant quatre fois
@@ -157,7 +183,7 @@ class NoiseReducer {
   }
 
   processFrame(output, start, strength, first, end) {
-    const { i, q, real, imag, size, window, hop, overlap } = this;
+    const { i, q, real, imag, size, window } = this;
     const carrier = this.findCarrier();
     this.carrier = carrier;
     let dc = 0;
@@ -185,17 +211,20 @@ class NoiseReducer {
       imag[n] *= w;
     }
     this.fft.transform(real, imag);
-    this.reduceSpectrum(strength);
-    this.fft.transform(real, imag, true);
-    for (let n = 0; n < hop; n += 1) {
-      const sample = overlap[n] + real[n] * window[n] / size;
-      output[start + n] = Math.max(-1, Math.min(1, sample));
-      overlap[n] = real[n + hop] * window[n + hop] / size;
-    }
+    const confidence = this.analyzeSpectrum(dc);
+    // La trame qui vient d’arriver renseigne sur les attaques de la précédente.
+    if (this.active) this.synthesize(output, start, strength);
+    else output.fill(0, start, start + this.hop);
+
+    this.confidence = confidence;
+    this.pendingReal.set(real);
+    this.pendingImag.set(imag);
+    this.previousRatio.set(this.pendingRatio);
+    this.pendingRatio.set(this.nextRatio);
   }
 
-  reduceSpectrum(strength) {
-    const { real, imag, noise, clean, gain, reference, hop, size } = this;
+  analyzeSpectrum(dc) {
+    const { real, imag, noise, reference, hop, size } = this;
     real[0] = imag[0] = real[hop] = imag[hop] = 0;
     // Séparer les spectres de deux signaux réels calculés en une seule FFT.
     // Conserver la voix en bas du tableau et la quadrature en haut.
@@ -216,7 +245,6 @@ class NoiseReducer {
     }
     reference.sort();
     const floor = Math.max(1e-14, reference[reference.length >> 1] / Math.LN2);
-    const minimum = 10 ** (-1.1 * strength);
     for (let k = 1; k < hop; k += 1) {
       const qr = real[size - k];
       const qi = imag[size - k];
@@ -229,15 +257,58 @@ class NoiseReducer {
         real[k] += correction * qi;
         imag[k] -= correction * qr;
       }
-      const power = real[k] ** 2 + imag[k] ** 2;
-      const estimate = this.carrier ? 0.7 * floor + 0.3 * Math.min(residual, 6 * floor) : floor;
-      noise[k] = this.active ? 0.8 * noise[k] + 0.2 * estimate : estimate;
-      // Gain de Wiener avec estimation a priori guidée par la trame précédente.
-      const instant = Math.max(0, power - noise[k]);
-      const prior = this.active ? 0.85 * clean[k] + 0.15 * instant : instant;
-      const wiener = prior / (prior + noise[k]);
-      clean[k] = power * wiener ** 2;
-      const target = minimum + (1 - minimum) * wiener;
+      const estimate = this.carrier ? 0.2 * floor + 0.8 * Math.min(residual, 6 * floor) : floor;
+      noise[k] = this.active ? 0.9 * noise[k] + 0.1 * estimate : estimate;
+    }
+
+    // Estimer le bruit local sur environ 210 Hz pour suivre un souffle coloré.
+    // Les premiers et derniers points hors bande servent de marge au lissage.
+    for (let k = 1; k < hop; k += 1) {
+      let localNoise = floor;
+      if (this.carrier && k >= 5 && k < hop - 4) {
+        let sum = 0;
+        for (let j = k - 4; j <= k + 4; j += 1) sum += noise[j];
+        localNoise = sum / 9;
+      }
+      this.nextRatio[k] = (real[k] ** 2 + imag[k] ** 2) / localNoise;
+    }
+    // Puissance de la porteuse rapportée au bruit des deux axes sous fenêtre sinus.
+    const carrierRatio = this.carrier ? dc * dc * size / (4 * floor) : 0;
+    return Math.max(0, Math.min(1, (carrierRatio - 0.2) / 1.3));
+  }
+
+  synthesize(output, start, strength) {
+    const { pendingReal: real, pendingImag: imag, clean, gain, window, overlap, hop, size } = this;
+    const { previousRatio, pendingRatio, nextRatio, localRatio, confidence } = this;
+    for (let k = 1; k < hop; k += 1) {
+      localRatio[k] = (previousRatio[k] + pendingRatio[k] + nextRatio[k]) / 3;
+    }
+
+    // Ne renforcer l’atténuation que si la porteuse se détache du bruit.
+    const minimum = 10 ** (-(1.1 + 0.55 * confidence) * strength);
+    const memory = 0.85 + 0.065 * confidence;
+    const protection = 0.85 * Math.sqrt(confidence);
+    for (let k = 1; k < hop; k += 1) {
+      const instant = Math.max(0, pendingRatio[k] - 1);
+      const prior = memory * clean[k] + (1 - memory) * instant;
+      const wiener = prior / (prior + 1);
+      clean[k] = pendingRatio[k] * wiener ** 2;
+
+      // Les consonnes s'étalent sur plusieurs fréquences. Une présence
+      // probable de parole rapproche le gain de 1, sans seuil de coupure.
+      const radius = Math.max(2, Math.round(k / 18));
+      const first = Math.max(1, k - radius);
+      const last = Math.min(hop - 1, k + radius);
+      let sum = 0;
+      for (let j = first; j <= last; j += 1) sum += localRatio[j];
+      const width = last - first + 1;
+      const ratio = sum / width;
+      // Un voisinage plus large dans les aigus réduit les fluctuations du
+      // bruit et permet de protéger aussi les consonnes moins énergétiques.
+      const threshold = 1 + Math.max(2.85, 4.2 - radius * 0.2) / Math.sqrt(width);
+      const presence = ratio ** 6 / (ratio ** 6 + threshold ** 6);
+      const protectedGain = wiener + protection * presence * (1 - wiener);
+      const target = minimum + (1 - minimum) * protectedGain;
       gain[k] += (target > gain[k] ? 0.85 : 0.4) * (target - gain[k]);
     }
     for (let k = 1; k < hop; k += 1) {
@@ -249,6 +320,12 @@ class NoiseReducer {
       imag[k] *= scale;
       real[size - k] = real[k];
       imag[size - k] = -imag[k];
+    }
+    this.fft.transform(real, imag, true);
+    for (let n = 0; n < hop; n += 1) {
+      const sample = overlap[n] + real[n] * window[n] / size;
+      output[start + n] = Math.max(-1, Math.min(1, sample));
+      overlap[n] = real[n + hop] * window[n + hop] / size;
     }
   }
 }
