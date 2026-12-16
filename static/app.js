@@ -129,6 +129,22 @@ function stopWebAudio() {
   renderOutputLevel(meterFloor);
   byId("output-level").setAttribute("aria-valuetext", "Silence");
   player.context.close().catch(() => {});
+  showNoiseStatus();
+}
+
+function noiseStrength() {
+  return byId("noise-enabled").checked ? Number(byId("noise-strength").value) / 100 : 0;
+}
+
+function showNoiseStatus(reducer) {
+  const status = byId("noise-status");
+  let text = "";
+  if (noiseStrength()) {
+    if (!webAudio) text = "Active « Son sur cette page » pour écouter.";
+    else if (!reducer?.active) text = "En attente de son";
+    else text = reducer.carrier ? "AM synchrone · porteuse détectée" : "AM classique · recherche de la porteuse";
+  }
+  if (status.textContent !== text) status.textContent = text;
 }
 
 async function playWebAudio(player) {
@@ -139,10 +155,17 @@ async function playWebAudio(player) {
   let output;
   let noiseReducer;
   while (webAudio === player) {
-    const query = sequence === undefined ? "" : "?after=" + sequence;
-    const response = await fetch("/api/audio" + query, { signal: controller.signal });
+    const strength = noiseStrength();
+    const query = new URLSearchParams();
+    if (strength) query.set("format", "iq");
+    if (sequence !== undefined) query.set("after", sequence);
+    const response = await fetch("/api/audio?" + query, { signal: controller.signal });
     if (!response.ok) throw new Error((await response.json()).error);
+    if (strength && response.headers.get("X-Audio-Format") !== "iq") {
+      throw new Error("Le flux I/Q nécessite la mise à jour du serveur ATC-tracker.");
+    }
     const rate = Number(response.headers.get("X-Audio-Rate"));
+    const previous = sequence;
     sequence = Number(response.headers.get("X-Audio-Sequence"));
     const nextGeneration = response.headers.get("X-Audio-Generation");
     const bytes = await response.arrayBuffer();
@@ -157,18 +180,20 @@ async function playWebAudio(player) {
     }
     if (bytes.byteLength && nextTime < context.currentTime + 0.5) {
       const samples = new DataView(bytes);
-      const buffer = context.createBuffer(1, bytes.byteLength / 2, rate);
+      const blocks = bytes.byteLength / (strength ? IQ_BLOCK_BYTES : 2 * AUDIO_BLOCK_SAMPLES);
+      if (!Number.isInteger(blocks)) throw new Error("Bloc audio incomplet.");
+      const buffer = context.createBuffer(1, blocks * AUDIO_BLOCK_SAMPLES, rate);
       const channel = buffer.getChannelData(0);
-      for (let index = 0; index < channel.length; index += 1) {
-        channel[index] = samples.getInt16(index * 2, true) / 32768;
-      }
-      const strength = byId("noise-enabled").checked ? Number(byId("noise-strength").value) / 100 : 0;
       if (strength) {
-        if (!noiseReducer) noiseReducer = new NoiseReducer(rate);
-        noiseReducer.process(channel, strength);
+        if (!noiseReducer || sequence - previous !== blocks) noiseReducer = new NoiseReducer(rate);
+        noiseReducer.process(samples, channel, strength);
       } else {
         noiseReducer = undefined;
+        for (let index = 0; index < channel.length; index += 1) {
+          channel[index] = samples.getInt16(index * 2, true) / 32768;
+        }
       }
+      showNoiseStatus(noiseReducer);
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(output);
@@ -442,9 +467,12 @@ async function start() {
       byId(type + "-frequency").addEventListener("input", updateFilterFrequencies);
     }
     updateFilterFrequencies();
-    byId("noise-strength").oninput = (event) => {
-      byId("noise-value").textContent = event.target.value + " %";
+    byId("noise-enabled").onchange = () => showNoiseStatus();
+    byId("noise-strength").oninput = () => {
+      byId("noise-value").textContent = byId("noise-strength").value + " %";
+      if (!webAudio || !noiseStrength()) showNoiseStatus();
     };
+    byId("noise-strength").oninput();
   } catch (error) {
     report(error);
   }

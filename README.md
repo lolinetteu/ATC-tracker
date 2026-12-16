@@ -140,23 +140,45 @@ Le passe-bas coupe les aigus et démarre à 2 700 Hz. Les deux coupures
 sont réglables pendant l’écoute et les filtres démarrent désactivés.
 Le filtrage se fait dans le navigateur et s’applique au son de cet onglet.
 
-### Réduire le souffle
+### Faire ressortir les voix dans le bruit
 
-Cocher **Réduction du souffle** pendant la lecture. Commencer à **55 %** et
-laisser passer quelques secondes d’audio pour que le profil de bruit se
-stabilise. Comparer avec le bouton désactivé sur le même canal. Baisser
-l’intensité si les consonnes deviennent moins nettes. Les silences produits
-par le squelch ne sont pas utilisés pour estimer le bruit. Un changement de
-canal déclenche une nouvelle estimation.
+1. Sur un canal avec une émission régulière, activer **Son sur cette page** puis
+   **Écoute forcée** pour éviter que le squelch coupe les voix faibles.
+   Pour le premier essai, laisser le passe-haut et le passe-bas décochés.
+2. Cocher **Réduction du bruit AM** et commencer à **65 %**. Comparer les
+   mêmes phrases avec et sans réduction, en gardant le même gain du tuner.
+   Décocher le filtre ou régler l’intensité à zéro rétablit l’audio habituel.
+3. Si les consonnes semblent étouffées, essayer **40 à 50 %**. Si les voix
+   sont claires mais le souffle reste gênant, augmenter progressivement.
+   Pour finir, désactiver l’écoute forcée et ajuster le squelch à l’oreille.
 
-Le navigateur applique une atténuation par bandes sur le son AM démodulé.
-Il estime le souffle à partir des minima récents du spectre et limite
-l’atténuation pour éviter de couper entièrement les bandes utiles à la voix.
-Le code s’inspire de la [soustraction spectrale de Boll](https://doi.org/10.1109/TASSP.1979.1163209)
-et du principe des [minima spectraux de Martin](https://doi.org/10.1109/89.928915).
-Le réglage agit sur le son de la page, après la réception. Il est adapté au
-souffle relativement stable. Un brouillage de fréquence voisine ou un signal
-qui surcharge le tuner se traite d’abord à la réception.
+**AM synchrone** indique qu’une porteuse a été repérée près du centre du canal.
+Le navigateur en suit la phase pour extraire la voix et estime le bruit sur
+la composante en quadrature. En l’absence de pic suffisamment net, il revient
+à la détection d’enveloppe (**AM classique**) et estime le bruit sur l’audio.
+Le changement de méthode ne ferme jamais le squelch. Une porteuse détectée
+peut aussi être un parasite.
+
+Le traitement atténue les impulsions isolées et privilégie la bande latérale
+la moins perturbée lorsqu’une raie domine sur un seul côté. Un filtre de
+Wiener réduit ensuite le souffle avec une atténuation limitée et progressive.
+La bande de 210 à 3 100 Hz est privilégiée, avec des transitions douces aux
+extrémités. Le traitement ne peut pas récupérer une voix absente du signal
+ou réparer une saturation du tuner.
+
+Le calcul s’effectue dans chaque navigateur. Avec le filtre actif, le Pi
+transmet les paires I/Q déjà produites par `rtl_fm` au lieu du son mono,
+soit environ 48 ko/s en 8,33 kHz et 96 ko/s en 25 kHz par auditeur,
+hors en-têtes HTTP. Le retard du filtre est d’environ 21 ms. Le mode
+`--sdr-low-cpu` reste compatible. La sortie locale ALSA reste inchangée.
+
+Pour contrôler le traitement sans matériel, depuis le dossier du projet
+sur une machine de développement avec Python et Node.js 18 ou plus récent, lancer
+
+```sh
+python3 -m unittest discover -s tests
+node tests/noise-reducer.test.js
+```
 
 ### Réduire la charge sur un Pi 1
 

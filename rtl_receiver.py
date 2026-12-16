@@ -2,12 +2,15 @@
 
 import csv
 import shutil
+import struct
 import subprocess
 import sys
 from array import array
 from collections import deque
 from math import hypot, isfinite, log10
 from threading import Event, Lock, Thread
+
+IQ_BLOCK_BYTES = 1024 * 4  # 1 024 paires I/Q de deux entiers signés de 16 bits.
 
 
 class ReceiverError(RuntimeError):
@@ -150,8 +153,8 @@ class RtlReceiver:
         dc = 0.0
         try:
             while True:
-                block = self.capture.stdout.read(4096)
-                if len(block) != 4096:
+                block = self.capture.stdout.read(IQ_BLOCK_BYTES)
+                if len(block) != IQ_BLOCK_BYTES:
                     return
                 iq = array("h", block)  # rtl_fm émet dans l’ordre natif du Pi.
                 envelope = list(map(hypot, iq[::2], iq[1::2]))
@@ -160,6 +163,9 @@ class RtlReceiver:
                 self.level = relative_level(db, -42, -8)
                 volume = self.volume * 1.6 / input_scale if self.level >= self.squelch else 0
                 if volume:
+                    if sys.byteorder == "big":
+                        iq.byteswap()
+                        block = iq.tobytes()
                     pcm = array("h")
                     for magnitude in envelope:
                         dc += 0.03 * (magnitude - dc)
@@ -177,9 +183,13 @@ class RtlReceiver:
                     for magnitude in envelope:
                         dc += 0.03 * (magnitude - dc)
                     data = bytes(len(envelope) * 2)
+                    block = bytes(IQ_BLOCK_BYTES)
+                # Le navigateur peut démoduler le même bloc avec sa phase intacte.
+                # Le facteur inclut le volume et la décimation au moment de la capture.
+                web_iq = struct.pack("<f", volume / 32768) + block
                 with self.audio_lock:
                     self.audio_sequence += 1
-                    self.audio_blocks.append((self.audio_sequence, data))
+                    self.audio_blocks.append((self.audio_sequence, data, web_iq))
                 if self.player is not None:
                     self.player.stdin.write(data)
                     self.player.stdin.flush()
@@ -187,13 +197,14 @@ class RtlReceiver:
         except OSError:
             return
 
-    def audio_since(self, sequence):
+    def audio_since(self, sequence, *, iq=False):
         if not self.healthy():
             raise ReceiverError("Le flux audio RTL-SDR est interrompu.")
         with self.audio_lock:
             if sequence is None or sequence > self.audio_sequence:
                 sequence = self.audio_sequence - 1
-            payload = b"".join(data for index, data in self.audio_blocks if index > sequence)
+            payload = b"".join(raw if iq else pcm for index, pcm, raw in self.audio_blocks
+                               if index > sequence)
             return self.audio_rate, self.audio_sequence, self.audio_generation, payload
 
     def set_volume(self, value):

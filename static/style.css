@@ -23,8 +23,9 @@ h2 { font-size: 1.15rem; margin-bottom: 12px; }
 #carrier { min-height: 1.45em; }
 label { display: block; font-size: .9rem; }
 input, select, button { font: inherit; }
-input:not([type=range]), select, button { min-height: 42px; border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; color: inherit; background: #111d23; }
-input:not([type=range]), select { width: 100%; margin-top: 4px; }
+input:not([type=range],[type=checkbox]), select, button { min-height: 42px; border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; color: inherit; background: #111d23; }
+input:not([type=range],[type=checkbox]), select { width: 100%; margin-top: 4px; }
+input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin: 0 4px 0 0; vertical-align: middle; accent-color: var(--accent); }
 input[type=range] { width: 100%; margin: 7px 0 0; accent-color: var(--accent); }
 button { cursor: pointer; color: var(--accent); }
 button:hover { background: #243941; }
@@ -71,3 +72,4 @@ summary { cursor: pointer; }
 #audio-filters label + label { margin-top: 6px; }
 
 .noise-control { margin-top: 12px; }
+#noise-status { font-size: .88rem; color: var(--accent); }

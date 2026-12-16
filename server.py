@@ -77,21 +77,26 @@ class Handler(BaseHTTPRequestHandler):
     def send_audio(self, query):
         receiver = self.server.radio.receiver
         try:
-            values = parse_qs(query).get("after")
+            params = parse_qs(query)
+            values = params.get("after")
             sequence = int(values[0]) if values else None
             if sequence is not None and sequence < 0:
                 raise ValueError
         except ValueError:
             self.json({"error": "Position audio invalide."}, 400)
             return
+        audio_format = params.get("format", ["pcm"])[0]
+        if audio_format not in ("pcm", "iq"):
+            self.json({"error": "Format audio inconnu."}, 400)
+            return
         try:
-            rate, sequence, generation, payload = receiver.audio_since(sequence)
+            rate, sequence, generation, payload = receiver.audio_since(sequence, iq=audio_format == "iq")
         except ReceiverError as error:
             self.json({"error": str(error)}, 503)
             return
         self.send_content(200, "application/octet-stream", payload, (
             ("X-Audio-Rate", rate), ("X-Audio-Sequence", sequence),
-            ("X-Audio-Generation", generation),
+            ("X-Audio-Generation", generation), ("X-Audio-Format", audio_format),
         ))
 
     def do_POST(self):

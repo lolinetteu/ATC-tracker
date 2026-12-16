@@ -17,7 +17,7 @@ from zipfile import BadZipFile, ZipFile
 SERVICE = "atc-tracker.service"
 REQUIRED = {
     "server.py", "radio.py", "rtl_receiver.py", "canaux-france.json",
-    "static/index.html", "static/app.js", "static/style.css",
+    "static/index.html", "static/app.js", "static/noise-reducer.js", "static/style.css",
 }
 
 

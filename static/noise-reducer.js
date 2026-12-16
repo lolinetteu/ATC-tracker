@@ -1,5 +1,8 @@
 "use strict";
 
+const AUDIO_BLOCK_SAMPLES = 1024;
+const IQ_BLOCK_BYTES = 4 + 4 * AUDIO_BLOCK_SAMPLES;
+
 // FFT radix 2. Les mêmes tables servent à l’analyse et à la reconstruction.
 class AudioSpectrum {
   constructor(size) {
@@ -51,88 +54,201 @@ class AudioSpectrum {
 
 class NoiseReducer {
   constructor(rate) {
-    this.size = rate <= 12000 ? 512 : 1024;
+    // Une trame de 42,7 ms, décalée de 21,3 ms à chaque analyse.
+    this.size = rate === 12000 ? 512 : 1024;
     this.hop = this.size / 2;
-    this.spectrum = new AudioSpectrum(this.size);
-    this.window = Float64Array.from({ length: this.size }, (_, index) =>
-      Math.sin(Math.PI * (index + 0.5) / this.size));
-    this.input = new Float64Array(this.size);
+    this.hz = rate / this.size;
+    this.fft = new AudioSpectrum(this.size);
+    this.window = Float64Array.from({ length: this.size }, (_, n) =>
+      Math.sin(Math.PI * (n + 0.5) / this.size));
+    this.i = new Float64Array(this.size);
+    this.q = new Float64Array(this.size);
     this.real = new Float64Array(this.size);
     this.imag = new Float64Array(this.size);
     this.overlap = new Float64Array(this.hop);
-    this.output = new Float64Array(this.hop);
-    const bins = this.hop + 1;
-    this.power = new Float64Array(bins);
-    this.gain = new Float64Array(bins).fill(1);
-    this.minimum = new Float64Array(bins).fill(Infinity);
-    this.history = [];
-    this.frames = 0;
-    this.position = 0;
+    this.reference = new Float64Array(Math.floor(3200 / this.hz));
+    this.noise = new Float64Array(this.hop + 1);
+    this.clean = new Float64Array(this.hop + 1);
+    this.gain = new Float64Array(this.hop + 1);
+    this.active = false;
+    this.carrier = null;
   }
 
-  process(samples, strength) {
-    for (let index = 0; index < samples.length; index += 1) {
-      this.input[this.hop + this.position] = samples[index];
-      samples[index] = this.output[this.position];
-      this.position += 1;
-      if (this.position === this.hop) {
-        this.processFrame(strength);
-        this.input.copyWithin(0, this.hop);
-        this.position = 0;
+  // Un bloc réseau contient un facteur float32 puis 1 024 paires I/Q int16 LE.
+  process(view, output, strength) {
+    const { i, q, hop } = this;
+    let offset = 0;
+    for (let block = 0; block < output.length; block += AUDIO_BLOCK_SAMPLES) {
+      const scale = view.getFloat32(offset, true);
+      offset += 4;
+      for (let start = block; start < block + AUDIO_BLOCK_SAMPLES; start += hop) {
+        i.copyWithin(0, hop);
+        q.copyWithin(0, hop);
+        let energy = 0;
+        for (let n = hop; n < this.size; n += 1) {
+          i[n] = view.getInt16(offset, true) * scale;
+          q[n] = view.getInt16(offset + 2, true) * scale;
+          energy += i[n] ** 2 + q[n] ** 2;
+          offset += 4;
+        }
+        if (energy) this.removeImpulses(16 * energy / hop);
+        if (scale || this.active) {
+          this.processFrame(output, start, strength, this.active ? 0 : hop, scale ? this.size : hop);
+        } else {
+          output.fill(0, start, start + hop);
+        }
+        this.active = scale !== 0;
+        if (!this.active) {
+          this.carrier = null;
+          this.overlap.fill(0);
+          this.gain.fill(0);
+        }
       }
     }
   }
 
-  processFrame(strength) {
-    const { input, window, real, imag, size, hop } = this;
-    let energy = 0;
-    for (let index = 0; index < size; index += 1) {
-      real[index] = input[index] * window[index];
-      energy += real[index] ** 2;
+  // Remplacer uniquement les impulsions isolées dépassant quatre fois
+  // l’amplitude efficace. Les syllabes soutenues restent intactes.
+  removeImpulses(limit) {
+    const { i, q, hop, size } = this;
+    for (let n = hop + 1; n < size - 1; n += 1) {
+      if (i[n] ** 2 + q[n] ** 2 > limit &&
+          i[n - 1] ** 2 + q[n - 1] ** 2 < limit &&
+          i[n + 1] ** 2 + q[n + 1] ** 2 < limit) {
+        i[n] = (i[n - 1] + i[n + 1]) / 2;
+        q[n] = (q[n - 1] + q[n + 1]) / 2;
+      }
     }
-    // Ignorer le silence numérique produit par le squelch ou le volume à zéro.
-    if (energy > 1e-10) {
-      imag.fill(0);
-      this.spectrum.transform(real, imag);
-      this.reduceSpectrum(strength);
-      this.spectrum.transform(real, imag, true);
+  }
+
+  findCarrier() {
+    const { i, q, real, imag, size, window } = this;
+    for (let n = 0; n < size; n += 1) {
+      const weight = window[n] ** 2;
+      real[n] = i[n] * weight;
+      imag[n] = q[n] * weight;
     }
-    const scale = energy > 1e-10 ? 1 / size : 1;
-    for (let index = 0; index < hop; index += 1) {
-      this.output[index] = this.overlap[index] + real[index] * scale * window[index];
-      this.overlap[index] = real[index + hop] * scale * window[index + hop];
+    this.fft.transform(real, imag);
+    // Chercher près du centre. Un pic isolé dans le souffle ne suffit pas.
+    let peak = 0;
+    let total = 0;
+    let bin = 0;
+    for (let k = 0; k < size; k += 1) {
+      const power = real[k] ** 2 + imag[k] ** 2;
+      const signed = k > size / 2 ? k - size : k;
+      total += power;
+      if (Math.abs(signed * this.hz) <= 800 && power > peak) {
+        peak = power;
+        bin = signed;
+      }
+    }
+    if (peak <= 15 * total / size) return null;
+    // Interpolation du pic sous fenêtre de Hann et phase au centre de la trame.
+    const k = (bin + size) % size;
+    const left = (k + size - 1) % size;
+    const right = (k + 1) % size;
+    const a = Math.hypot(real[left], imag[left]);
+    const b = Math.hypot(real[right], imag[right]);
+    const delta = 2 * (b - a) / (a + 2 * Math.sqrt(peak) + b);
+    return {
+      omega: 2 * Math.PI * (bin + delta) / size,
+      phase: Math.atan2(imag[k], real[k]) - Math.PI * delta * (size - 1) / size
+    };
+  }
+
+  processFrame(output, start, strength, first, end) {
+    const { i, q, real, imag, size, window, hop, overlap } = this;
+    const carrier = this.findCarrier();
+    this.carrier = carrier;
+    let dc = 0;
+    let weight = 0;
+    for (let n = first; n < end; n += 1) {
+      if (carrier) {
+        // Après rotation, une émission AM idéale ne module que l'axe réel.
+        const phase = carrier.phase + n * carrier.omega;
+        const c = Math.cos(phase);
+        const s = Math.sin(phase);
+        real[n] = i[n] * c + q[n] * s;
+        imag[n] = q[n] * c - i[n] * s;
+      } else {
+        // Sans porteuse fiable, conserver la détection d’enveloppe.
+        real[n] = Math.hypot(i[n], q[n]);
+        imag[n] = 0;
+      }
+      dc += real[n] * window[n];
+      weight += window[n];
+    }
+    dc /= weight;
+    for (let n = 0; n < size; n += 1) {
+      const w = n >= first && n < end ? window[n] : 0;
+      real[n] = (real[n] - dc) * w;
+      imag[n] *= w;
+    }
+    this.fft.transform(real, imag);
+    this.reduceSpectrum(strength);
+    this.fft.transform(real, imag, true);
+    for (let n = 0; n < hop; n += 1) {
+      const sample = overlap[n] + real[n] * window[n] / size;
+      output[start + n] = Math.max(-1, Math.min(1, sample));
+      overlap[n] = real[n + hop] * window[n + hop] / size;
     }
   }
 
   reduceSpectrum(strength) {
-    const { real, imag, power, minimum, history, gain, hop, size } = this;
-    for (let bin = 0; bin <= hop; bin += 1) {
-      const instantaneous = real[bin] ** 2 + imag[bin] ** 2;
-      power[bin] = this.frames ? 0.75 * power[bin] + 0.25 * instantaneous : instantaneous;
-      minimum[bin] = Math.min(minimum[bin], power[bin]);
+    const { real, imag, noise, clean, gain, reference, hop, size } = this;
+    real[0] = imag[0] = real[hop] = imag[hop] = 0;
+    // Séparer les spectres de deux signaux réels calculés en une seule FFT.
+    // Conserver la voix en bas du tableau et la quadrature en haut.
+    for (let k = 1; k < hop; k += 1) {
+      const mirror = size - k;
+      const qr = (imag[k] + imag[mirror]) / 2;
+      const qi = (real[mirror] - real[k]) / 2;
+      real[k] = (real[k] + real[mirror]) / 2;
+      imag[k] = (imag[k] - imag[mirror]) / 2;
+      real[mirror] = qr;
+      imag[mirror] = qi;
     }
-    this.frames += 1;
-    // Un minimum par fenêtre de 0,32 s, sur environ deux secondes de son.
-    if (this.frames % 15 === 0) {
-      history.push(minimum.slice());
-      if (history.length > 6) history.shift();
-      minimum.fill(Infinity);
+    // La médiane résiste aux raies parasites et aux brèves erreurs de phase.
+    for (let n = 0; n < reference.length; n += 1) {
+      const k = n + Math.ceil(200 / this.hz);
+      const bin = this.carrier ? size - k : k;
+      reference[n] = real[bin] ** 2 + imag[bin] ** 2;
     }
-    if (!history.length) return;
-    for (let bin = 0; bin <= hop; bin += 1) {
-      let noise = Infinity;
-      for (const windowMinimum of history) noise = Math.min(noise, windowMinimum[bin]);
-      const ratio = 2.0 * noise / Math.max(power[bin], 1e-10);
-      // Limiter l’atténuation et lisser le gain pour préserver les consonnes.
-      const target = 1 - strength * Math.min(0.9, ratio);
-      const smoothing = target > gain[bin] ? 0.55 : 0.2;
-      gain[bin] += smoothing * (target - gain[bin]);
-      real[bin] *= gain[bin];
-      imag[bin] *= gain[bin];
-      if (bin > 0 && bin < hop) {
-        real[size - bin] *= gain[bin];
-        imag[size - bin] *= gain[bin];
+    reference.sort();
+    const floor = Math.max(1e-14, reference[reference.length >> 1] / Math.LN2);
+    const minimum = 10 ** (-1.1 * strength);
+    for (let k = 1; k < hop; k += 1) {
+      const qr = real[size - k];
+      const qi = imag[size - k];
+      const residual = qr * qr + qi * qi;
+      // Une raie sur une seule bande latérale est probablement un parasite.
+      // Privilégier la copie de la voix présente sur l'autre bande.
+      if (residual > 6 * floor) {
+        const balance = 2 * (imag[k] * qr - real[k] * qi) / (real[k] ** 2 + imag[k] ** 2 + residual);
+        const correction = Math.sign(balance) * Math.max(0, (Math.abs(balance) - 0.6) / 0.4);
+        real[k] += correction * qi;
+        imag[k] -= correction * qr;
       }
+      const power = real[k] ** 2 + imag[k] ** 2;
+      const estimate = this.carrier ? 0.7 * floor + 0.3 * Math.min(residual, 6 * floor) : floor;
+      noise[k] = this.active ? 0.8 * noise[k] + 0.2 * estimate : estimate;
+      // Gain de Wiener avec estimation a priori guidée par la trame précédente.
+      const instant = Math.max(0, power - noise[k]);
+      const prior = this.active ? 0.85 * clean[k] + 0.15 * instant : instant;
+      const wiener = prior / (prior + noise[k]);
+      clean[k] = power * wiener ** 2;
+      const target = minimum + (1 - minimum) * wiener;
+      gain[k] += (target > gain[k] ? 0.85 : 0.4) * (target - gain[k]);
+    }
+    for (let k = 1; k < hop; k += 1) {
+      // Transitions progressives aux bords de la bande de parole.
+      const hz = k * this.hz;
+      const band = Math.max(0, Math.min(1, (hz - 90) / 120, (3650 - hz) / 550));
+      const scale = band * (0.15 * gain[k - 1] + 0.7 * gain[k] + 0.15 * gain[k + 1]);
+      real[k] *= scale;
+      imag[k] *= scale;
+      real[size - k] = real[k];
+      imag[size - k] = -imag[k];
     }
   }
 }
