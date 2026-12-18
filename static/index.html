@@ -47,13 +47,15 @@
         <span style="--position: 94.7368%"></span>
         <span style="--position: 100.0000%">137</span>
       </div>
-      <label>Espacement
-        <select id="spacing"><option value="25">25 kHz</option><option value="8" selected>8,33 kHz</option></select>
-      </label>
-      <form id="direct" class="inline">
-        <label>Canal (MHz)<input id="entry" inputmode="decimal" maxlength="7" placeholder="118,005" required></label>
-        <button>Accorder</button>
-      </form>
+      <div class="tuning-controls">
+        <form id="direct" class="inline">
+          <label>Canal (MHz)<input id="entry" inputmode="decimal" maxlength="7" placeholder="118,005" required></label>
+          <button>Accorder</button>
+        </form>
+        <label>Espacement
+          <select id="spacing"><option value="25">25 kHz</option><option value="8" selected>8,33 kHz</option></select>
+        </label>
+      </div>
     </section>
     <section class="panel" aria-labelledby="audio">
       <h2 id="audio">Audio</h2>
