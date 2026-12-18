@@ -9,8 +9,10 @@ from array import array
 from collections import deque
 from math import hypot, isfinite, log10
 from threading import Event, Lock, Thread
+from time import monotonic
 
 IQ_BLOCK_BYTES = 1024 * 4  # 1 024 paires I/Q de deux entiers signés de 16 bits.
+STREAM_TIMEOUT = 5  # secondes sans bloc I/Q, même lorsque le squelch est fermé
 
 
 class ReceiverError(RuntimeError):
@@ -66,6 +68,7 @@ class RtlReceiver:
         self.audio_blocks = deque(maxlen=24)
         self.audio_sequence = 0
         self.audio_generation = 0
+        self.last_block = None
 
     def close(self):
         for process in (self.capture, self.player):
@@ -118,6 +121,7 @@ class RtlReceiver:
             # Sans -F, rtl_fm somme les échantillons de chaque bloc de décimation.
             input_scale = 1_000_000 // rate + 1
         self.level = 0
+        self.last_block = None
         with self.audio_lock:
             self.audio_blocks.clear()
             self.audio_generation += 1
@@ -148,7 +152,8 @@ class RtlReceiver:
     def healthy(self):
         return (self.capture is not None and self.capture.poll() is None
                 and self.worker is not None and self.worker.is_alive()
-                and (self.player is None or self.player.poll() is None))
+                and (self.player is None or self.player.poll() is None)
+                and self.last_block is not None and monotonic() - self.last_block < STREAM_TIMEOUT)
 
     def receive(self, ready, input_scale):
         dc = 0.0
@@ -203,12 +208,16 @@ class RtlReceiver:
                 with self.audio_lock:
                     self.audio_sequence += 1
                     self.audio_blocks.append((self.audio_sequence, data, web_iq))
+                    self.last_block = monotonic()
                 if self.player is not None:
                     self.player.stdin.write(data)
                     self.player.stdin.flush()
                 ready.set()
         except OSError:
             return
+        finally:
+            # Ne pas attendre le délai d'ouverture si rtl_fm quitte sans émettre.
+            ready.set()
 
     def audio_since(self, sequence, *, iq=False):
         if not self.healthy():
@@ -228,7 +237,7 @@ class RtlReceiver:
 
     def measure(self, carrier, spacing_hz):
         if not self.healthy():
-            raise ReceiverError("Le flux RTL-SDR est interrompu. Réaccorde le canal ou redémarre le service.")
+            raise ReceiverError("Le flux RTL-SDR est interrompu. Reconnexion automatique en cours.")
         return self.level
 
     def scan(self, carriers, spacing_hz):

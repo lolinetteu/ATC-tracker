@@ -23,7 +23,11 @@ async function api(path, changes) {
   };
   const response = await fetch(path, options);
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
+  if (!response.ok) {
+    const error = new Error(data.error);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -492,11 +496,28 @@ function bind() {
   };
 }
 
+async function waitForRadio() {
+  const status = byId("receiver-status");
+  while (true) {
+    try {
+      const radio = await api("/api/radio");
+      status.hidden = true;
+      return radio;
+    } catch (error) {
+      if (error.status !== 503) throw error;
+      status.textContent = error.message;
+      status.hidden = false;
+      await delay(2000);
+    }
+  }
+}
+
 async function start() {
   const controls = document.querySelectorAll("input, select, button");
   controls.forEach((control) => { control.disabled = true; });
   try {
-    [grids, state] = await Promise.all([api("/api/channels"), api("/api/radio")]);
+    grids = await api("/api/channels");
+    state = await waitForRadio();
     try {
       await loadFavorites();
     } catch (error) {

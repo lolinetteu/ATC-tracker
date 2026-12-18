@@ -16,6 +16,7 @@ h1 { font-size: clamp(1.45rem, 5vw, 2.35rem); }
 h2 { font-size: 1.15rem; margin-bottom: 12px; }
 .eyebrow, .scale, #carrier, #scan-summary, #favorites-empty { color: var(--muted); font-size: .88rem; }
 .mode { color: #ffd894; border: 1px solid #816438; border-radius: 6px; padding: 5px 10px; }
+#receiver-status { color: #ffd894; margin-bottom: 14px; }
 .panel { background: #19262e; border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; min-width: 0; }
 .readout { background: #0e191d; border-radius: 8px; padding: 14px 18px; margin-bottom: 14px; color: var(--accent); }
 #channel { font: 700 clamp(2.4rem, 12vw, 4.5rem)/1.15 ui-monospace, monospace; }

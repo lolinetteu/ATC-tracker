@@ -6,7 +6,7 @@ projet utilise les outils `rtl-sdr` du Pi et ne nécessite aucune compilation du
 
 ## Démarrer
 
-Brancher la clé RTL-SDR et installer le paquet `rtl-sdr`. Puis, avec Python
+Installer le paquet `rtl-sdr`. Puis, avec Python
 3.7 ou plus récent, lancer depuis le dossier du projet :
 
 ```sh
@@ -39,6 +39,26 @@ systemd utilisateur permet de lancer le service au démarrage du Pi et de le
 laisser tourner après la déconnexion SSH. Ouvrir
 `http://NOM_DU_PI.local:3000` depuis le réseau local de confiance.
 
+La page s’ouvre même si la clé est absente ou déjà utilisée. Elle affiche un
+message d’attente et active les commandes dès que le récepteur fournit des
+données. Après chaque échec, le serveur réessaie cinq secondes plus tard.
+Si le flux s’interrompt pendant l’écoute, il reprend les derniers réglages
+dès que la clé redevient disponible. Le silence du squelch ne déclenche
+aucune reconnexion.
+
+Pour vérifier le démarrage depuis le Pi, lancer
+
+```sh
+curl -i --max-time 5 http://127.0.0.1:3000/api/radio
+lsusb
+```
+
+Le code HTTP 200 indique que la radio répond. Le code 503 avec
+`connecting` ou `waiting-for-receiver` indique que le serveur fonctionne
+et cherche le récepteur. Si la clé n’apparaît pas dans `lsusb`, vérifier
+son branchement et l’alimentation USB du Pi. En cas de connexion refusée,
+vérifier le service avec `systemctl --user status atc-tracker.service -l`.
+
 Après une mise à jour du code, redémarrer le service avec
 `systemctl --user restart atc-tracker.service`. Les journaux sont disponibles
 avec `journalctl --user -u atc-tracker.service`.
@@ -62,9 +82,21 @@ python3 ~/ATC-tracker/scripts/update.py ~/ATC-tracker-main.zip
 
 Le script valide l’archive, conserve les fichiers locaux et redémarre le
 service utilisateur sans modifier sa configuration. Il vérifie l’API RTL-SDR
-sur le port 3000 et restaure la version précédente en cas d’échec. La clé
-doit être branchée et disponible. Arrêter tout test RTL-SDR en cours avant
-la mise à jour.
+sur le port 3000 et restaure la version précédente en cas d’échec. Par défaut,
+la clé doit être branchée et disponible. Arrêter tout test RTL-SDR en cours
+avant la mise à jour.
+
+Pour installer la mise à jour même si la clé est indisponible, utiliser le
+script de la nouvelle archive avec l’option `--allow-offline` :
+
+```sh
+stage=$(mktemp -d) &&
+python3 -m zipfile -e ~/ATC-tracker-main.zip "$stage" &&
+python3 "$stage/ATC-tracker-main/scripts/update.py" --allow-offline ~/ATC-tracker-main.zip
+```
+
+Cette option accepte aussi le service actif en état `waiting-for-receiver`.
+Un serveur qui ne répond pas entraîne toujours la restauration de la version précédente.
 
 ## Utilisation
 

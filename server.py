@@ -8,6 +8,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from math import isfinite
 from pathlib import Path
+from threading import Event, Thread
 from urllib.parse import parse_qs, urlsplit
 
 from favorites import Favorites
@@ -24,11 +25,66 @@ STATIC = {
 }
 
 
+class RadioServer(HTTPServer):
+    """Garder HTTP disponible pendant l'ouverture du récepteur USB."""
+
+    def __init__(self, address, receiver, names):
+        self.receiver = receiver
+        self.names = names
+        self.radio = None
+        self.connector = None
+        self.waiting = False
+        self.stopping = Event()
+        super().__init__(address, Handler)
+
+    def service_actions(self):
+        # HTTPServer appelle cette méthode entre les requêtes. La reconnexion
+        # ne peut donc pas prendre la clé pendant un accord ou un balayage.
+        if self.connector is not None and self.connector.is_alive():
+            return
+        if self.radio is not None and self.receiver.healthy():
+            return
+        previous = self.radio
+        self.radio = None
+        self.connector = Thread(target=self.connect_radio, args=(previous,), daemon=True)
+        self.connector.start()
+
+    def connect_radio(self, previous):
+        while not self.stopping.is_set():
+            try:
+                if previous is None:
+                    radio = Radio(self.receiver, self.names)
+                else:
+                    previous.configure(previous.state)
+                    radio = previous
+            except ReceiverError as error:
+                if not self.waiting:
+                    print(str(error), file=sys.stderr, flush=True)
+                self.waiting = True
+                self.stopping.wait(5)
+                continue
+            self.waiting = False
+            self.radio = radio
+            print("Récepteur RTL-SDR prêt.", flush=True)
+            return
+
+    def server_close(self):
+        self.stopping.set()
+        if self.connector is not None:
+            self.connector.join()
+        self.receiver.close()
+        super().server_close()
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_request(self, code="-", size="-"):
-        # Les lectures audio réussies s’enchaînent environ dix fois par seconde.
-        if code != 200 or urlsplit(self.path).path != "/api/audio":
-            super().log_request(code, size)
+        # Éviter les traces répétitives de lecture audio et d'attente de la clé.
+        path = urlsplit(getattr(self, "path", "")).path
+        if code == 200 and path == "/api/audio":
+            return
+        if code == 503 and self.server.radio is None and path in ("/api/audio", "/api/radio"):
+            return
+        super().log_request(code, size)
 
     def send_content(self, status, content_type, payload, headers=()):
         self.send_response(status)
@@ -44,8 +100,22 @@ class Handler(BaseHTTPRequestHandler):
     def json(self, value, status=200):
         self.send_content(status, "application/json; charset=utf-8", json.dumps(value).encode("utf-8"))
 
+    def radio_available(self):
+        if self.server.radio is not None:
+            return True
+        if self.server.waiting:
+            message = "Récepteur RTL-SDR indisponible. Vérifie la clé USB. Nouvelle tentative automatique."
+            status = "waiting-for-receiver"
+        else:
+            message = "Connexion au récepteur RTL-SDR en cours…"
+            status = "connecting"
+        self.json({"error": message, "status": status}, 503)
+        return False
+
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path in ("/api/radio", "/api/audio", "/api/scan") and not self.radio_available():
+            return
         if url.path in STATIC:
             filename, content_type = STATIC[url.path]
             self.send_content(200, content_type + "; charset=utf-8", (ROOT / "static" / filename).read_bytes())
@@ -116,7 +186,8 @@ class Handler(BaseHTTPRequestHandler):
             except (UnicodeError, json.JSONDecodeError):
                 raise ValueError("Corps JSON invalide.") from None
             if self.path == "/api/radio":
-                self.json(self.server.radio.configure(changes))
+                if self.radio_available():
+                    self.json(self.server.radio.configure(changes))
             else:
                 self.json(self.server.favorites.update(changes))
         except ValueError as error:
@@ -167,23 +238,22 @@ def main():
             names[key] = entries
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    with HTTPServer((args.host, args.port), Handler) as server:
-        try:
-            receiver = RtlReceiver(args.sdr_device, args.sdr_gain, args.sdr_ppm,
-                                   args.sdr_audio_device, low_cpu=args.sdr_low_cpu)
-        except ReceiverError as error:
-            parser.exit(1, str(error) + "\n")
+    try:
+        receiver = RtlReceiver(args.sdr_device, args.sdr_gain, args.sdr_ppm,
+                               args.sdr_audio_device, low_cpu=args.sdr_low_cpu)
+    except ReceiverError as error:
+        parser.exit(1, str(error) + "\n")
+    with RadioServer((args.host, args.port), receiver, names) as server:
         try:
             server.favorites = Favorites(args.favorites_db.expanduser())
-            server.radio = Radio(receiver, names)
+            server.service_actions()
             print("ATC-tracker disponible sur le port {}".format(args.port), flush=True)
             server.serve_forever()
-        except (ReceiverError, OSError, sqlite3.Error) as error:
+        except (OSError, sqlite3.Error) as error:
             parser.exit(1, str(error) + "\n")
         except KeyboardInterrupt:
             pass
         finally:
-            receiver.close()
             if hasattr(server, "favorites"):
                 server.favorites.close()
 

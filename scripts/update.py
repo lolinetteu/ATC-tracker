@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path, PurePosixPath
+from urllib.error import HTTPError
 from urllib.request import ProxyHandler, build_opener
 from zipfile import BadZipFile, ZipFile
 
@@ -46,22 +47,32 @@ def service(action):
     subprocess.run(["systemctl", "--user", action, SERVICE], check=True)
 
 
-def wait_for_radio():
+def wait_for_radio(allow_offline=False):
     opener = build_opener(ProxyHandler({}))
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         try:
-            with opener.open("http://127.0.0.1:3000/api/radio", timeout=1) as response:
-                if json.load(response).get("receiver") == "rtl-sdr":
+            try:
+                response = opener.open("http://127.0.0.1:3000/api/radio", timeout=1)
+            except HTTPError as error:
+                response = error
+            with response:
+                data = json.load(response)
+                if not isinstance(data, dict):
+                    raise ValueError("Réponse inattendue de l’API radio.")
+                ready = response.code == 200 and data.get("receiver") == "rtl-sdr"
+                # Attendre qu'une tentative d'ouverture ait vraiment échoué.
+                waiting = response.code == 503 and data.get("status") == "waiting-for-receiver"
+                if ready or (allow_offline and waiting):
                     service("is-active")
-                    return
+                    return ready
         except (OSError, ValueError, subprocess.CalledProcessError):
             pass
         time.sleep(0.5)
     raise RuntimeError("ATC-tracker ne répond pas en RTL-SDR sur le port 3000.")
 
 
-def update(archive, installed):
+def update(archive, installed, allow_offline=False):
     if not (installed / "server.py").is_file() or installed.is_symlink():
         raise ValueError("Installation existante introuvable dans " + str(installed))
     workspace = Path(tempfile.mkdtemp(prefix=".atc-tracker-update-", dir=installed.parent))
@@ -86,7 +97,7 @@ def update(archive, installed):
             installed.rename(previous)
             prepared.rename(installed)
             service("start")
-            wait_for_radio()
+            ready = wait_for_radio(allow_offline)
         except (Exception, KeyboardInterrupt):
             if previous.exists():
                 service("stop")
@@ -97,6 +108,7 @@ def update(archive, installed):
             print("Installation précédente restaurée.", file=sys.stderr)
             raise
         shutil.rmtree(previous)
+        return ready
     finally:
         if previous.exists():
             print("Sauvegarde conservée dans " + str(previous), file=sys.stderr)
@@ -106,6 +118,8 @@ def update(archive, installed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--allow-offline", action="store_true",
+                        help="Accepter le démarrage du serveur en attente de la clé RTL-SDR.")
     parser.add_argument("archive", nargs="?", type=Path,
                         default=Path.home() / "ATC-tracker-main.zip")
     args = parser.parse_args()
@@ -113,12 +127,15 @@ def main():
     try:
         with (home / ".atc-tracker-update.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            update(args.archive.expanduser(), home / "ATC-tracker")
+            ready = update(args.archive.expanduser(), home / "ATC-tracker", args.allow_offline)
     except (OSError, ValueError, SyntaxError, RuntimeError, BadZipFile,
             subprocess.CalledProcessError, KeyboardInterrupt) as error:
         parser.exit(1, "Mise à jour interrompue : {}\n"
                     "Journal : journalctl --user -u atc-tracker.service -n 40\n".format(error))
-    print("ATC-tracker est à jour et répond en RTL-SDR sur le port 3000.")
+    if ready:
+        print("ATC-tracker est à jour et répond en RTL-SDR sur le port 3000.")
+    else:
+        print("ATC-tracker est à jour. Page disponible sur le port 3000, en attente de la clé RTL-SDR.")
 
 
 if __name__ == "__main__":
