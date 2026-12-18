@@ -35,8 +35,7 @@ button:disabled { opacity: .5; cursor: default; }
 li, .inline { display: flex; justify-content: space-between; gap: 8px; }
 .inline { align-items: end; margin-top: 12px; }
 .inline label { flex: 1; min-width: 0; }
-.fields, .columns, .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.steps { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }
+.fields, .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .scale { position: relative; height: 27px; margin: 0 9px 12px; font-variant-numeric: tabular-nums; }
 .scale span { position: absolute; left: var(--position); transform: translateX(-50%); }
 .scale span::before { content: ""; display: block; width: 1px; height: 5px; background: var(--muted); margin: 0 auto 2px; }

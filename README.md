@@ -100,8 +100,8 @@ Un serveur qui ne répond pas entraîne toujours la restauration de la version p
 
 ## Utilisation
 
-- Accorder via le curseur, les boutons ou la saisie directe. L’espacement
-  sélectionne une grille de canaux et démarre à 8,33 kHz. Le grand saut est réglable en nombre de canaux.
+- Accorder via le curseur ou la saisie directe. L’espacement sélectionne la
+  grille de canaux et démarre à 8,33 kHz.
 - Les favoris sont partagés entre les navigateurs et stockés sur le Pi dans
   `~/.local/share/atc-tracker/favorites.sqlite3` (ou sous `XDG_DATA_HOME`).
   Ce fichier est hors du dossier de l’application et survit aux mises à jour.

@@ -312,14 +312,6 @@ function tune(channel, mode) {
   update(() => ({ channel, mode }));
 }
 
-function step(amount) {
-  update(() => {
-    const channels = grids[state.mode];
-    const index = channels.indexOf(state.channel) + amount;
-    return { channel: channels[Math.max(0, Math.min(index, channels.length - 1))] };
-  });
-}
-
 function button(label, action, accessibleLabel) {
   const element = document.createElement("button");
   element.type = "button";
@@ -418,19 +410,6 @@ function bind() {
     const mode = Number(event.target.value);
     update(() => ({ mode }));
   });
-  const jump = byId("jump");
-  function labelJumps() {
-    byId("back-large").textContent = "−" + jump.value;
-    byId("forward-large").textContent = "+" + jump.value;
-    byId("back-large").setAttribute("aria-label", "Reculer de " + jump.value + " canaux");
-    byId("forward-large").setAttribute("aria-label", "Avancer de " + jump.value + " canaux");
-  }
-  jump.addEventListener("change", labelJumps);
-  labelJumps();
-  byId("back").onclick = () => step(-1);
-  byId("forward").onclick = () => step(1);
-  byId("back-large").onclick = () => step(-Number(jump.value));
-  byId("forward-large").onclick = () => step(Number(jump.value));
   for (const key of ["volume", "squelch"]) {
     byId(key).addEventListener("input", (event) => {
       byId(key + "-value").textContent = event.target.value + " %";
