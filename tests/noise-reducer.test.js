@@ -8,7 +8,7 @@ const source = fs.readFileSync(require.resolve("../static/noise-reducer.js"), "u
 const NoiseReducer = vm.runInNewContext(source + "\nNoiseReducer");
 
 // Signal AM reproductible à deux tons avec décalage d'accord, souffle et parasites.
-function fixture(rate, offset, noise, spur = 0, impulse = 0) {
+function fixture(rate, offset, noise, spur = 0, impulse = 0, start = 0) {
   const count = 16 * 1024;
   const view = new DataView(new ArrayBuffer(16 * 4100));
   const clean = new Float32Array(count);
@@ -22,7 +22,7 @@ function fixture(rate, offset, noise, spur = 0, impulse = 0) {
     const t = 2 * Math.PI * n / rate;
     const pos = n * 4 + Math.floor(n / 1024) * 4;
     if (n % 1024 === 0) view.setFloat32(pos, 1 / 16384, true);
-    clean[n] = (230 * Math.sin(700 * t) + 100 * Math.cos(2160 * t)) / 16384;
+    clean[n] = n < start ? 0 : (230 * Math.sin(700 * t) + 100 * Math.cos(2160 * t)) / 16384;
     const signal = 900 + 16384 * clean[n];
     const phase = offset * t + 0.7;
     const i = signal * Math.cos(phase) + random() + spur * Math.cos(1530 * t) +
@@ -52,6 +52,28 @@ function quality(reference, samples, delay) {
 }
 
 for (const rate of [12000, 24000]) {
+  test("Souffle continu et reprise de la modulation à " + rate + " Hz", () => {
+    const start = 8192;
+    const { view, clean } = fixture(rate, 90, 1800, 0, 0, start);
+    function measure(reduceHiss) {
+      const reducer = new NoiseReducer(rate);
+      const data = new Float32Array(clean.length);
+      reducer.process(view, data, 0.65, reduceHiss);
+      const audio = data.subarray(reducer.latency);
+      const background = audio.subarray(2048, start - reducer.latency);
+      const noise = background.reduce((sum, y) => sum + y * y, 0);
+      // Mesurer le signal corrélé au début de la modulation, indépendamment du bruit.
+      let voice = 0;
+      for (let n = start; n < start + 2048; n += 1) voice += clean[n] * audio[n];
+      return { noise, voice };
+    }
+    const before = measure(false);
+    const after = measure(true);
+    // Au moins 4 dB de souffle en moins sans couper le début du signal.
+    assert.ok(after.noise > 0 && after.noise < 0.4 * before.noise);
+    assert.ok(before.voice > 0 && after.voice > 0.9 * before.voice);
+  });
+
   test("Réduction du souffle et continuité à " + rate + " Hz", () => {
     const offset = rate === 12000 ? -113 : 237;
     const { view, clean, envelope } = fixture(rate, offset, 1550);

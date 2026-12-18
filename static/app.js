@@ -236,7 +236,7 @@ async function playWebAudio(player) {
       const channel = buffer.getChannelData(0);
       if (strength) {
         if (!noiseReducer || sequence - previous !== blocks) noiseReducer = new NoiseReducer(rate);
-        noiseReducer.process(samples, channel, strength);
+        noiseReducer.process(samples, channel, strength, byId("hiss-enabled").checked);
       } else {
         noiseReducer = undefined;
         for (let index = 0; index < channel.length; index += 1) {
@@ -536,12 +536,14 @@ async function start() {
       byId(type + "-frequency").addEventListener("input", updateFilterFrequencies);
     }
     updateFilterFrequencies();
-    byId("noise-enabled").onchange = () => showNoiseStatus();
-    byId("noise-strength").oninput = () => {
+    const updateNoiseControls = () => {
+      byId("hiss-option").hidden = !noiseStrength();
       byId("noise-value").textContent = byId("noise-strength").value + " %";
       if (!webAudio || !noiseStrength()) showNoiseStatus();
     };
-    byId("noise-strength").oninput();
+    byId("noise-enabled").onchange = updateNoiseControls;
+    byId("noise-strength").oninput = updateNoiseControls;
+    updateNoiseControls();
   } catch (error) {
     report(error);
   }

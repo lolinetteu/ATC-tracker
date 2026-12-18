@@ -106,6 +106,9 @@
           <label><input id="noise-enabled" type="checkbox"> Réduction du bruit AM</label>
           <label for="noise-strength">Intensité <output id="noise-value">65 %</output></label>
           <input id="noise-strength" type="range" min="0" max="100" step="5" value="65">
+          <div id="hiss-option" hidden>
+            <label><input id="hiss-enabled" type="checkbox" checked> Atténuer le souffle continu</label>
+          </div>
           <p id="noise-status"></p>
         </div>
       </fieldset>

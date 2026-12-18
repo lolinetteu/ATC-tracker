@@ -76,7 +76,7 @@ class NoiseReducer {
     this.pendingRatio = new Float64Array(this.hop + 1);
     this.nextRatio = new Float64Array(this.hop + 1);
     this.localRatio = new Float64Array(this.hop + 1);
-    this.confidence = 0;
+    this.carrierRatio = 0;
     this.clean = new Float64Array(this.hop + 1);
     this.gain = new Float64Array(this.hop + 1);
     this.active = false;
@@ -84,7 +84,8 @@ class NoiseReducer {
   }
 
   // Un bloc réseau contient un facteur float32 puis 1 024 paires I/Q int16 LE.
-  process(view, output, strength) {
+  process(view, output, strength, reduceHiss = true) {
+    this.reduceHiss = reduceHiss;
     const { i, q, hop } = this;
     for (let block = 0; block < output.length; block += AUDIO_BLOCK_SAMPLES) {
       let offset = block / AUDIO_BLOCK_SAMPLES * IQ_BLOCK_BYTES;
@@ -125,7 +126,7 @@ class NoiseReducer {
   reset() {
     this.active = false;
     this.carrier = null;
-    this.confidence = 0;
+    this.carrierRatio = 0;
     this.gain.fill(0);
     this.clean.fill(0);
     this.overlap.fill(0);
@@ -211,12 +212,12 @@ class NoiseReducer {
       imag[n] *= w;
     }
     this.fft.transform(real, imag);
-    const confidence = this.analyzeSpectrum(dc);
+    const carrierRatio = this.analyzeSpectrum(dc);
     // La trame qui vient d’arriver renseigne sur les attaques de la précédente.
     if (this.active) this.synthesize(output, start, strength);
     else output.fill(0, start, start + this.hop);
 
-    this.confidence = confidence;
+    this.carrierRatio = carrierRatio;
     this.pendingReal.set(real);
     this.pendingImag.set(imag);
     this.previousRatio.set(this.pendingRatio);
@@ -258,7 +259,10 @@ class NoiseReducer {
         imag[k] -= correction * qr;
       }
       const estimate = this.carrier ? 0.2 * floor + 0.8 * Math.min(residual, 6 * floor) : floor;
-      noise[k] = this.active ? 0.9 * noise[k] + 0.1 * estimate : estimate;
+      // La première fenêtre ne contient qu’une demi-trame de signal.
+      // Initialiser la mémoire à la puissance attendue sur une fenêtre entière.
+      noise[k] = this.active ? 0.9 * noise[k] + 0.1 * estimate :
+        (this.reduceHiss ? floor + estimate : estimate);
     }
 
     // Estimer le bruit local sur environ 210 Hz pour suivre un souffle coloré.
@@ -269,25 +273,37 @@ class NoiseReducer {
         let sum = 0;
         for (let j = k - 4; j <= k + 4; j += 1) sum += noise[j];
         localNoise = sum / 9;
+        if (this.reduceHiss && !this.active) localNoise *= 0.5;
       }
       this.nextRatio[k] = (real[k] ** 2 + imag[k] ** 2) / localNoise;
     }
     // Puissance de la porteuse rapportée au bruit des deux axes sous fenêtre sinus.
-    const carrierRatio = this.carrier ? dc * dc * size / (4 * floor) : 0;
-    return Math.max(0, Math.min(1, (carrierRatio - 0.2) / 1.3));
+    return this.carrier ? dc * dc * size / (4 * floor) : 0;
   }
 
   synthesize(output, start, strength) {
     const { pendingReal: real, pendingImag: imag, clean, gain, window, overlap, hop, size } = this;
-    const { previousRatio, pendingRatio, nextRatio, localRatio, confidence } = this;
+    const { previousRatio, pendingRatio, nextRatio, localRatio, carrierRatio, reduceHiss } = this;
     for (let k = 1; k < hop; k += 1) {
       localRatio[k] = (previousRatio[k] + pendingRatio[k] + nextRatio[k]) / 3;
     }
 
-    // Ne renforcer l’atténuation que si la porteuse se détache du bruit.
+    // Limiter la contribution de chaque raie pour éviter qu’un sifflement
+    // isolé fasse passer tout le spectre pour de la parole.
+    let evidence = 0;
+    if (reduceHiss) {
+      for (let k = Math.ceil(220 / this.hz); k * this.hz < 3050; k += 1) {
+        evidence += Math.min(15, Math.max(0, localRatio[k] - 2));
+      }
+    }
+    const speech = evidence / Math.hypot(evidence, 23);
+    const confidence = Math.max(0, Math.min(1, (carrierRatio - 0.2) / 1.3));
+    // Une porteuse même faible permet d’estimer le souffle en quadrature.
+    const lock = Math.min(1, 1.65 * carrierRatio);
+    const depth = (0.24 + 0.73 * lock) * strength;
     const minimum = 10 ** (-(1.1 + 0.55 * confidence) * strength);
-    const memory = 0.85 + 0.065 * confidence;
-    const protection = 0.85 * Math.sqrt(confidence);
+    const memory = reduceHiss ? 0.94 : 0.85 + 0.065 * confidence;
+    const protection = reduceHiss ? 0.95 : 0.85 * Math.sqrt(confidence);
     for (let k = 1; k < hop; k += 1) {
       const instant = Math.max(0, pendingRatio[k] - 1);
       const prior = memory * clean[k] + (1 - memory) * instant;
@@ -305,10 +321,25 @@ class NoiseReducer {
       const ratio = sum / width;
       // Un voisinage plus large dans les aigus réduit les fluctuations du
       // bruit et permet de protéger aussi les consonnes moins énergétiques.
-      const threshold = 1 + Math.max(2.85, 4.2 - radius * 0.2) / Math.sqrt(width);
+      const treble = Math.min(1, k * this.hz / 2000);
+      const margin = reduceHiss ? 3.95 - 0.6 * treble : Math.max(2.85, 4.2 - radius * 0.2);
+      const threshold = 1 + margin / Math.sqrt(width);
       const presence = ratio ** 6 / (ratio ** 6 + threshold ** 6);
       const protectedGain = wiener + protection * presence * (1 - wiener);
-      const target = minimum + (1 - minimum) * protectedGain;
+      let floor = minimum;
+      let signalGain = protectedGain;
+      if (reduceHiss) {
+        // Abaisser le souffle de fond en continu. Relâcher la correction
+        // dans les aigus dès l’attaque d’une syllabe, sans fermer le son.
+        const residual = 10 ** (-depth * (1 - 0.9 * speech * treble));
+        floor *= residual;
+        // Réduire les pics de bruit peu probables et relever les composantes
+        // intermédiaires quand la porteuse est faible mais exploitable.
+        const rejected = 1 - protectedGain;
+        signalGain *= 1 - (1 - lock * residual) * rejected ** 2;
+        signalGain *= 1 + 0.85 * lock * (1 - confidence) * rejected;
+      }
+      const target = floor + (1 - floor) * signalGain;
       gain[k] += (target > gain[k] ? 0.85 : 0.4) * (target - gain[k]);
     }
     for (let k = 1; k < hop; k += 1) {

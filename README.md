@@ -177,12 +177,16 @@ Le filtrage se fait dans le navigateur et s’applique au son de cet onglet.
 1. Sur un canal avec une émission régulière, activer **Son sur cette page** puis
    **Écoute forcée** pour éviter que le squelch coupe les voix faibles.
    Pour le premier essai, laisser le passe-haut et le passe-bas décochés.
-2. Cocher **Réduction du bruit AM** et commencer à **65 %**. Comparer les
-   mêmes phrases avec et sans réduction, en gardant le même gain du tuner.
-   Décocher le filtre ou régler l’intensité à zéro rétablit l’audio habituel.
-3. Si les consonnes semblent étouffées, essayer **40 à 50 %**. Si les voix
+2. Cocher **Réduction du bruit AM** et commencer à **65 %**. L’option
+   **Atténuer le souffle continu** apparaît, cochée par défaut. La décocher
+   puis la recocher pendant un message ATIS pour comparer avec le filtre
+   précédent. Garder le même gain et le même volume pour ce test.
+3. Si les consonnes semblent étouffées, essayer **40 à 50 %** ou laisser
+   l’option de souffle décochée, surtout sur les signaux très faibles. Si les voix
    sont claires mais le souffle reste gênant, augmenter progressivement.
    Pour finir, désactiver l’écoute forcée et ajuster le squelch à l’oreille.
+   Décocher **Réduction du bruit AM** ou régler l’intensité à zéro rétablit
+   l’audio habituel.
 
 **AM synchrone** indique qu’une porteuse a été repérée près du centre du canal.
 Le navigateur en suit la phase pour extraire la voix et estime le bruit sur
@@ -198,6 +202,12 @@ l’atténuation des débuts de mots, il analyse aussi les 21 ms suivantes et
 les fréquences voisines. Quand la porteuse faiblit, il réduit la correction.
 La bande de 210 à 3 100 Hz est privilégiée, avec des transitions douces aux
 extrémités. Si le tuner sature, diminuer son gain.
+
+L’option **Atténuer le souffle continu** réduit le bruit résiduel entre les
+mots et dans les bandes peu occupées pendant la parole. Elle estime la
+présence de voix entre 220 et 3 050 Hz et relâche progressivement la
+correction dans les aigus pour préserver les consonnes. Elle ne modifie
+ni le seuil de squelch ni le gain du tuner.
 
 Cette adaptation s’inspire des travaux sur [l’anticipation des débuts de
 parole](https://israelcohen.com/wp-content/uploads/2018/05/SPL_Sep2004.pdf)
